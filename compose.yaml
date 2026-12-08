@@ -1,0 +1,30 @@
+# DEV ONLY — not used in production.
+# The app is designed to run inside an existing Nextcloud instance (PLAN.md D1/D6).
+#
+# Usage:
+#   docker compose up -d            # http://localhost:8080 (admin/admin)
+#   docker compose exec -u www-data nextcloud php occ app:install notes
+#   docker compose exec -u www-data nextcloud php occ app:install cookbook
+#   docker compose exec -u www-data nextcloud php occ app:enable yet_another_shopping_list
+#   npm ci && npm run watch         # on the HOST (Node 20/22), never in-container
+#   docker compose exec -u www-data nextcloud composer install   # vendor/ matches container PHP
+#
+# Min-version smoke test: flip the image to nextcloud:33 before releasing.
+
+services:
+  nextcloud:
+    image: nextcloud:34
+    ports:
+      - "8080:80"
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: admin
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost
+    volumes:
+      # :z = shared SELinux label (needed on Fedora/RHEL hosts; drop it on other distros)
+      - .:/var/www/html/custom_apps/yet_another_shopping_list:z
+      - nextcloud-data:/var/www/html/data
+
+volumes:
+  nextcloud-data:

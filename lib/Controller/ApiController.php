@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\YetAnotherShoppingList\Controller;
+
+use OCA\YetAnotherShoppingList\AppInfo\Application;
+use OCA\YetAnotherShoppingList\Service\CookbookService;
+use OCA\YetAnotherShoppingList\Service\ExportService;
+use OCA\YetAnotherShoppingList\Service\FolderResolutionService;
+use OCA\YetAnotherShoppingList\Service\GroupService;
+use OCA\YetAnotherShoppingList\Service\ListService;
+use OCA\YetAnotherShoppingList\Service\ServiceException;
+use OCA\YetAnotherShoppingList\Service\SyncService;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Route;
+use OCP\IConfig;
+use OCP\IRequest;
+
+class ApiController extends Controller {
+
+	public function __construct(
+		IRequest $request,
+		private GroupService $groups,
+		private ListService $lists,
+		private ExportService $export,
+		private SyncService $sync,
+		private CookbookService $cookbook,
+		private FolderResolutionService $folders,
+		private IConfig $config,
+	) {
+		parent::__construct(Application::APP_NAME, $request);
+	}
+
+	// ---------------------------------------------------------------- groups
+
+	#[NoAdminRequired]
+	#[Route('/api/groups', methods: ['GET'])]
+	public function getGroups(): JSONResponse {
+		return new JSONResponse(['groups' => $this->groups->getAll()]);
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/groups', methods: ['POST'])]
+	public function createGroup(string $name, array $items = [], array $source = []): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->groups->create($name, $items, $source)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/groups/{id}', methods: ['PUT'])]
+	public function updateGroup(string $id, string $name, array $items = []): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->groups->update($id, $name, $items)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/groups/{id}', methods: ['DELETE'])]
+	public function deleteGroup(string $id): JSONResponse {
+		return $this->guard(fn () => new JSONResponse(['deleted' => $this->groups->delete($id)]));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/groups/reorder', methods: ['POST'])]
+	public function reorderGroups(array $ids): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->groups->reorder($ids)));
+	}
+
+	// ---------------------------------------------------------------- lists
+
+	#[NoAdminRequired]
+	#[Route('/api/lists', methods: ['GET'])]
+	public function getLists(): JSONResponse {
+		return new JSONResponse(['lists' => $this->lists->getAll()]);
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists', methods: ['POST'])]
+	public function createList(string $name): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->create($name)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}', methods: ['DELETE'])]
+	public function deleteList(string $id): JSONResponse {
+		return $this->guard(fn () => new JSONResponse(['deleted' => $this->lists->delete($id)]));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/items', methods: ['PUT'])]
+	public function updateListItems(string $id, array $items): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->updateItems($id, $items)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/items', methods: ['POST'])]
+	public function addListItem(string $id, array $item): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->addItem($id, $item)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/items/{itemId}', methods: ['DELETE'])]
+	public function deleteListItem(string $id, string $itemId): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->deleteItem($id, $itemId)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/clear-checked', methods: ['POST'])]
+	public function clearChecked(string $id): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->clearChecked($id)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/reorder', methods: ['POST'])]
+	public function reorderList(string $id, array $ids): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->reorder($id, $ids)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/add-group', methods: ['POST'])]
+	public function addGroupToList(string $id, string $groupId): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->addGroup($id, $groupId)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/re-add', methods: ['POST'])]
+	public function reAddFromHistory(string $id, string $entryId): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->reAdd($id, $entryId)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/export', methods: ['POST'])]
+	public function exportList(string $id, bool $groupHeadings = true, bool $uncheckedOnly = false): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->export->export($id, $groupHeadings, $uncheckedOnly)));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/lists/{id}/sync', methods: ['POST'])]
+	public function syncList(string $id): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->sync->sync($id)));
+	}
+
+	// ---------------------------------------------------------------- cookbook
+
+	#[NoAdminRequired]
+	#[Route('/api/cookbook/recipes', methods: ['GET'])]
+	public function getCookbookRecipes(): JSONResponse {
+		return $this->guard(fn () => new JSONResponse(['recipes' => $this->cookbook->listRecipes()]));
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/cookbook/import', methods: ['POST'])]
+	public function importCookbookRecipe(string $recipePath): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->cookbook->import($recipePath)));
+	}
+
+	// ---------------------------------------------------------------- settings
+
+	#[NoAdminRequired]
+	#[Route('/api/settings', methods: ['GET'])]
+	public function getSettings(): JSONResponse {
+		$app = Application::APP_NAME;
+		$resolved = [];
+		try {
+			$resolved['dataFolder'] = $this->folders->getDataFolder()->getPath();
+		} catch (\Throwable $e) {
+			$resolved['dataFolder'] = null;
+		}
+		try {
+			$cookbookFolder = $this->folders->getCookbookFolder();
+			$resolved['cookbookFolder'] = $cookbookFolder?->getPath();
+			$resolved['cookbookInstalled'] = $this->cookbook->isInstalled();
+		} catch (\Throwable $e) {
+			$resolved['cookbookFolder'] = null;
+		}
+		try {
+			$resolved['notesFolder'] = $this->folders->getNotesFolder()->getPath();
+			$resolved['notesSuffix'] = $this->folders->getNotesSuffix();
+		} catch (\Throwable $e) {
+			$resolved['notesFolder'] = null;
+		}
+
+		return new JSONResponse([
+			'dataFolder' => $this->config->getAppValue($app, 'dataFolder', ''),
+			'cookbookFolder' => $this->config->getAppValue($app, 'cookbookFolder', ''),
+			'notesFolder' => $this->config->getAppValue($app, 'notesFolder', ''),
+			'exportGroupHeadings' => $this->config->getAppValue($app, 'exportGroupHeadings', '1') === '1',
+			'exportUncheckedOnly' => $this->config->getAppValue($app, 'exportUncheckedOnly', '0') === '1',
+			'resolved' => $resolved,
+		]);
+	}
+
+	#[NoAdminRequired]
+	#[Route('/api/settings', methods: ['PUT'])]
+	public function updateSettings(
+		string $dataFolder = '',
+		string $cookbookFolder = '',
+		string $notesFolder = '',
+		?bool $exportGroupHeadings = null,
+		?bool $exportUncheckedOnly = null,
+	): JSONResponse {
+		$app = Application::APP_NAME;
+		$this->config->setAppValue($app, 'dataFolder', $dataFolder);
+		$this->config->setAppValue($app, 'cookbookFolder', $cookbookFolder);
+		$this->config->setAppValue($app, 'notesFolder', $notesFolder);
+		if ($exportGroupHeadings !== null) {
+			$this->config->setAppValue($app, 'exportGroupHeadings', $exportGroupHeadings ? '1' : '0');
+		}
+		if ($exportUncheckedOnly !== null) {
+			$this->config->setAppValue($app, 'exportUncheckedOnly', $exportUncheckedOnly ? '1' : '0');
+		}
+		return new JSONResponse(['saved' => true]);
+	}
+
+	// ---------------------------------------------------------------- helper
+
+	/**
+	 * Run a callback, mapping ServiceException to a proper HTTP error response.
+	 */
+	private function guard(callable $fn): Response {
+		try {
+			return $fn();
+		} catch (ServiceException $e) {
+			$response = new JSONResponse(['error' => $e->getMessage()]);
+			$response->setStatus(400);
+			return $response;
+		}
+	}
+}

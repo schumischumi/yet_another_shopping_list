@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\YetAnotherShoppingList\Service;
+
+use OCA\YetAnotherShoppingList\AppInfo\Application;
+use OCP\Files\Folder;
+use OCP\Files\IRootFolder;
+use OCP\IConfig;
+use OCP\IL10N;
+use OCP\IUserSession;
+
+/**
+ * Resolves the folders owned by *other* apps at runtime (D7 / Section 5 of PLAN.md).
+ *
+ * Never hardcode English paths like /Recipes or /Notes: replicate each app's own
+ * resolution logic (per-user config -> app config -> localized default -> scan ->
+ * manual override).
+ */
+class FolderResolutionService {
+
+	public function __construct(
+		private IConfig $config,
+		private IL10N $l10n,
+		private IRootFolder $rootFolder,
+		private IUserSession $userSession,
+	) {
+	}
+
+	public function getUserId(): string {
+		$user = $this->userSession->getUser();
+		return $user !== null ? $user->getUID() : '';
+	}
+
+	public function getRootFolder(): Folder {
+		return $this->userRoot();
+	}
+
+	private function userRoot(): Folder {
+		return $this->rootFolder->getUserFolder($this->getUserId());
+	}
+
+	/**
+	 * Our own data folder (Section 5.3): manual override, else localized default
+	 * (German: /Einkaufsliste via our own l10n), created on first access.
+	 */
+	public function getDataFolder(): Folder {
+		$root = $this->userRoot();
+
+		$override = $this->config->getAppValue(Application::APP_NAME, 'dataFolder', '');
+		if ($override !== '') {
+			return $this->ensureFolder($root, $override);
+		}
+
+		return $this->ensureFolder($root, $this->l10n->t('Shopping list'));
+	}
+
+	/**
+	 * Cookbook recipe folder (Section 5.1):
+	 * 1. manual override in our settings
+	 * 2. per-user config (cookbook app stores /Rezepte for a German user)
+	 * 3. global cookbook config
+	 * 4. localized default '/' . t('Recipes') if it exists
+	 * 5. fallback scan: folder in user root containing recipe.json
+	 * Returns null when nothing could be resolved.
+	 */
+	public function getCookbookFolder(): ?Folder {
+		$root = $this->userRoot();
+
+		$override = $this->config->getAppValue(Application::APP_NAME, 'cookbookFolder', '');
+		$folder = $this->existingFolder($root, $override);
+		if ($folder !== null) {
+			return $folder;
+		}
+
+		// Cookbook stores its folder per user (oc_preferences: app 'cookbook', key 'folder').
+		foreach ([
+			$this->config->getUserValue($this->getUserId(), 'cookbook', 'folder', ''),
+			$this->config->getAppValue('cookbook', 'folder', ''),
+		] as $path) {
+			$folder = $this->existingFolder($root, $path);
+			if ($folder !== null) {
+				return $folder;
+			}
+		}
+
+		// Localized default (German: /Rezepte) — only if it actually exists.
+		$folder = $this->existingFolder($root, $this->l10n->t('Recipes'));
+		if ($folder !== null) {
+			return $folder;
+		}
+
+		// Fallback scan: a folder in the user root containing recipe.json.
+		foreach ($root->getDirectoryListing() as $node) {
+			if ($node instanceof Folder && $node->nodeExists('recipe.json')) {
+				return $node;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Notes export folder (Section 5.2):
+	 * 1. manual override in our settings
+	 * 2. Notes' per-user settings JSON (notesPath)
+	 * 3. admin defaultFolder override, if it exists in the user root
+	 * 4. localized t('Notes') (German: Notizen)
+	 * Created if missing (Notes does the same on first note).
+	 */
+	public function getNotesFolder(): Folder {
+		$root = $this->userRoot();
+
+		$override = $this->config->getAppValue(Application::APP_NAME, 'notesFolder', '');
+		if ($override !== '') {
+			return $this->ensureFolder($root, $override);
+		}
+
+		$notesSettings = $this->getNotesSettings();
+		if (!empty($notesSettings['notesPath']) && is_string($notesSettings['notesPath'])) {
+			return $this->ensureFolder($root, $notesSettings['notesPath']);
+		}
+
+		$adminDefault = trim($this->config->getAppValue('notes', 'defaultFolder', ''));
+		$folder = $this->existingFolder($root, $adminDefault);
+		if ($folder !== null) {
+			return $folder;
+		}
+
+		return $this->ensureFolder($root, $this->l10n->t('Notes'));
+	}
+
+	/**
+	 * File suffix for exported notes, replicating Notes' fileSuffix/customSuffix/noteMode
+	 * handling (default '.md').
+	 */
+	public function getNotesSuffix(): string {
+		$notesSettings = $this->getNotesSettings();
+
+		if (($notesSettings['noteMode'] ?? '') === 'custom'
+			&& !empty($notesSettings['customSuffix'])
+			&& is_string($notesSettings['customSuffix'])) {
+			return $notesSettings['customSuffix'];
+		}
+		if (!empty($notesSettings['fileSuffix']) && is_string($notesSettings['fileSuffix'])) {
+			return $notesSettings['fileSuffix'];
+		}
+		return '.md';
+	}
+
+	private function getNotesSettings(): array {
+		$raw = $this->config->getUserValue($this->getUserId(), 'notes', 'settings', '');
+		if ($raw === '') {
+			return [];
+		}
+		$decoded = json_decode($raw, true);
+		return is_array($decoded) ? $decoded : [];
+	}
+
+	/**
+	 * Return the existing folder at $path (relative to $root), or null.
+	 */
+	private function existingFolder(Folder $root, string $path): ?Folder {
+		$path = trim($path, '/');
+		if ($path === '' || !$root->nodeExists($path)) {
+			return null;
+		}
+		$node = $root->get($path);
+		return $node instanceof Folder ? $node : null;
+	}
+
+	/**
+	 * Create the folder if missing and return it.
+	 */
+	private function ensureFolder(Folder $root, string $path): Folder {
+		$path = trim($path, '/');
+		if ($path === '') {
+			return $root;
+		}
+		return $root->getOrCreateFolder($path);
+	}
+}

@@ -1,0 +1,32 @@
+{
+	"files": {
+		"Shopping list": "Einkaufsliste",
+		"Recipes": "Rezepte",
+		"Notes": "Notizen",
+		"Other": "Sonstiges",
+		"Shopping List": "Einkaufsliste",
+		"Lists": "Listen",
+		"Groups": "Gruppen",
+		"Settings": "Einstellungen",
+		"{n} items": "{n} Artikel",
+		"{n} ingredients": "{n} Zutaten",
+		"New group": "Neue Gruppe",
+		"Edit group": "Gruppe bearbeiten",
+		"Import from Cookbook": "Aus Cookbook importieren",
+		"Add to list": "Zur Liste hinzufügen",
+		"New list name": "Name der neuen Liste",
+		"Add list": "Liste anlegen",
+		"Delete list": "Liste löschen",
+		"Export to Notes": "In Notes exportieren",
+		"Sync checkboxes": "Ankreuzungen syncen",
+		"Clear checked": "Erledigte entfernen",
+		"Built from": "Basierend auf",
+		"Re-add": "Erneut hinzufügen",
+		"Add item": "Artikel hinzufügen",
+		"Save": "Speichern",
+		"Cancel": "Abbrechen",
+		"Delete": "Löschen",
+		"Edit": "Bearbeiten",
+		"Add": "Hinzufügen"
+	}
+}

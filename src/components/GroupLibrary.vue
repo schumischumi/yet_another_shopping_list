@@ -1,0 +1,184 @@
+<template>
+  <div class="group-library">
+    <div class="toolbar">
+      <button class="btn" @click="startCreate">{{ t('yet_another_shopping_list', 'New group') }}</button>
+      <button class="btn" @click="openRecipePicker">
+        {{ t('yet_another_shopping_list', 'Import from Cookbook') }}
+      </button>
+    </div>
+
+    <div v-if="editing" class="editor-wrap">
+      <GroupEditor
+        :group="editing"
+        @save="onSave"
+        @cancel="editing = null"
+        @error="$emit('error', $event)"
+      />
+    </div>
+
+    <ul ref="groupList" class="groups">
+      <li
+        v-for="group in groups"
+        :key="group.id"
+        :data-id="group.id"
+        class="group"
+        draggable="true"
+        @dragstart="onDragStart($event, group)"
+      >
+        <span class="grip">⠿</span>
+        <div class="group-info">
+          <strong>{{ group.name }}</strong>
+          <span class="count">
+            {{ t('yet_another_shopping_list', '{n} items', { n: group.items.length }) }}
+          </span>
+          <ul class="preview">
+            <li v-for="item in group.items" :key="item.id">
+              {{ item.qty ? item.qty + ' ' : '' }}{{ item.name }}
+            </li>
+          </ul>
+        </div>
+        <div class="group-actions">
+          <button class="btn tiny" @click="edit(group)">
+            {{ t('yet_another_shopping_list', 'Edit') }}
+          </button>
+          <button class="btn tiny danger" @click="remove(group)">
+            {{ t('yet_another_shopping_list', 'Delete') }}
+          </button>
+          <!-- Touch fallback: HTML5 drag & drop is unreliable on touch -->
+          <button class="btn tiny" @click="$emit('add-to-list', group)">
+            {{ t('yet_another_shopping_list', 'Add to list') }}
+          </button>
+        </div>
+      </li>
+    </ul>
+
+    <p v-if="!groups.length && !editing" class="empty">
+      {{ t('yet_another_shopping_list', 'No groups yet — create one or import from Cookbook.') }}
+    </p>
+
+    <RecipePicker
+      v-if="pickerOpen"
+      @imported="onImported"
+      @close="pickerOpen = false"
+      @error="$emit('error', $event)"
+    />
+  </div>
+</template>
+
+<script>
+import { t } from '@nextcloud/l10n'
+import Sortable from 'sortablejs'
+import GroupEditor from './GroupEditor.vue'
+import RecipePicker from './RecipePicker.vue'
+import { createGroup, deleteGroup, reorderGroups, updateGroup } from '../api'
+
+export default {
+  name: 'GroupLibrary',
+  components: { GroupEditor, RecipePicker },
+  props: {
+    groups: { type: Array, default: () => [] },
+    lists: { type: Array, default: () => [] },
+  },
+  emits: ['refresh', 'error', 'add-to-list'],
+  data() {
+    return {
+      editing: null,
+      pickerOpen: false,
+      sortable: null,
+    }
+  },
+  mounted() {
+    this.sortable = Sortable.create(this.$refs.groupList, {
+      animation: 150,
+      onEnd: async () => {
+        const ids = [...this.$refs.groupList.children].map((el) => el.dataset.id)
+        try {
+          await reorderGroups(ids)
+          this.$emit('refresh')
+        } catch (e) {
+          this.$emit('error', this.errText(e))
+        }
+      },
+    })
+  },
+  methods: {
+    t,
+    errText(e) {
+      return e?.response?.data?.error || String(e)
+    },
+    startCreate() {
+      this.editing = { id: null, name: '', items: [] }
+    },
+    edit(group) {
+      this.editing = JSON.parse(JSON.stringify(group))
+    },
+    onDragStart(event, group) {
+      event.dataTransfer.setData('text/x-group-id', group.id)
+      event.dataTransfer.effectAllowed = 'copy'
+    },
+    async onSave({ name, items }) {
+      try {
+        if (this.editing.id) {
+          await updateGroup(this.editing.id, name, items)
+        } else {
+          await createGroup(name, items)
+        }
+        this.editing = null
+        this.$emit('refresh')
+      } catch (e) {
+        this.$emit('error', this.errText(e))
+      }
+    },
+    async remove(group) {
+      if (!confirm(this.t('yet_another_shopping_list', 'Delete group "{name}"?', { name: group.name }))) {
+        return
+      }
+      try {
+        await deleteGroup(group.id)
+        this.$emit('refresh')
+      } catch (e) {
+        this.$emit('error', this.errText(e))
+      }
+    },
+    openRecipePicker() {
+      this.pickerOpen = true
+    },
+    onImported() {
+      this.pickerOpen = false
+      this.$emit('refresh')
+    },
+  },
+}
+</script>
+
+<style scoped>
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.btn {
+  padding: 8px 14px;
+  border-radius: var(--border-radius-large, 8px);
+  border: 1px solid var(--color-border-dark, #ccc);
+  background: var(--color-background-hover, #f5f5f5);
+  color: var(--color-main-text);
+  cursor: pointer;
+}
+.btn.danger { color: var(--color-error-text, #e02424); }
+.btn.tiny { padding: 2px 8px; }
+.groups { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.group {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--color-border-dark, #ccc);
+  border-radius: var(--border-radius-large, 8px);
+  background: var(--color-main-background);
+  cursor: grab;
+}
+.grip { color: var(--color-text-lighter); cursor: grab; }
+.group-info { flex: 1; }
+.count { color: var(--color-text-lighter); font-size: 0.85em; margin-left: 8px; }
+.preview { margin: 6px 0 0; padding-left: 18px; color: var(--color-text-lighter); font-size: 0.9em; }
+.group-actions { display: flex; flex-direction: column; gap: 4px; }
+.editor-wrap { margin-bottom: 12px; }
+.empty { color: var(--color-text-lighter); }
+</style>

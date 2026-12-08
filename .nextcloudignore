@@ -1,0 +1,15 @@
+.git/
+.github/
+.unipi/
+node_modules/
+tests/
+build/
+compose.yaml
+Makefile
+phpunit.xml
+vite.config.js
+package.json
+package-lock.json
+src/
+scripts/
+tools/
