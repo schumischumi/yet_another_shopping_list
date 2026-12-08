@@ -1,5 +1,5 @@
 {
-	"files": {
+	"translations": {
 		"Shopping list": "Einkaufsliste",
 		"Recipes": "Rezepte",
 		"Notes": "Notizen",
@@ -27,6 +27,36 @@
 		"Cancel": "Abbrechen",
 		"Delete": "Löschen",
 		"Edit": "Bearbeiten",
-		"Add": "Hinzufügen"
-	}
+		"Add": "Hinzufügen",
+		"Select a list first (Lists tab)": "Wähle zuerst eine Liste (Listen-Tab)",
+		"Group added to list": "Gruppe zur Liste hinzugefügt",
+		"Group re-added": "Gruppe erneut hinzugefügt",
+		"Exported to {file}": "Exportiert nach {file}",
+		"Checkboxes synced from {file}": "Ankreuzungen syncen aus {file}",
+		"Nothing to sync — export the list first": "Nichts zu syncen — exportiere die Liste zuerst",
+		"No lists yet": "Noch keine Listen",
+		"Create a list, then drag groups from the Groups tab onto it.": "Lege eine Liste an und ziehe dann Gruppen aus dem Gruppen-Tab auf sie.",
+		"Drag groups from the Groups tab onto this list (or use “Add to list” on a group).": "Ziehe Gruppen aus dem Gruppen-Tab auf diese Liste (oder nutze „Zur Liste hinzufügen“ auf einer Gruppe).",
+		"Delete group \"{name}\"?": "Gruppe „{name}“ löschen?",
+		"Delete this list?": "Diese Liste löschen?",
+		"No groups yet — create one or import from Cookbook.": "Noch keine Gruppen — erstelle eine oder importiere aus Cookbook.",
+		"Loading recipes…": "Rezepte werden geladen…",
+		"No recipes found in the Cookbook folder.": "Keine Rezepte im Cookbook-Ordner gefunden.",
+		"Close": "Schließen",
+		"Data folder (empty = localized default, e.g. /Einkaufsliste)": "Datenordner (leer = lokalisierter Standard, z. B. /Einkaufsliste)",
+		"Cookbook recipe folder (override; empty = auto-detect)": "Cookbook-Rezeptordner (Override; leer = Auto-Erkennung)",
+		"Notes export folder (override; empty = auto-detect)": "Notes-Exportordner (Override; leer = Auto-Erkennung)",
+		"Use group headings (## sections) in the export": "Gruppen-Überschriften (## Abschnitte) im Export verwenden",
+		"Export unchecked items only": "Nur nicht abgehakte Artikel exportieren",
+		"Save settings": "Einstellungen speichern",
+		"Saved": "Gespeichert",
+		"Resolved folders": "Aufgelöste Ordner",
+		"Data folder": "Datenordner",
+		"Cookbook recipes": "Cookbook-Rezepte",
+		"Notes export": "Notes-Export",
+		"(Cookbook app not enabled)": "(Cookbook-App nicht aktiviert)",
+		"auto": "auto",
+		"auto-detect": "Auto-Erkennung"
+	},
+	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
