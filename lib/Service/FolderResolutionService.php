@@ -8,6 +8,7 @@ use OCA\YetAnotherShoppingList\AppInfo\Application;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
+use OCP\Lock\LockedException;
 use OCP\IL10N;
 use OCP\IUserSession;
 
@@ -172,12 +173,31 @@ class FolderResolutionService {
 
 	/**
 	 * Create the folder if missing and return it.
+	 *
+	 * Race-safe: the frontend fires several API requests at once (e.g.
+	 * /api/groups and /api/lists on mount), which can all try to create the
+	 * same folder concurrently. The loser of that race gets a
+	 * LockedException from the Files layer — wait for the winner instead of
+	 * failing the request.
 	 */
-	private function ensureFolder(Folder $root, string $path): Folder {
+	public function ensureFolder(Folder $root, string $path): Folder {
 		$path = trim($path, '/');
 		if ($path === '') {
 			return $root;
 		}
-		return $root->getOrCreateFolder($path);
+		try {
+			return $root->getOrCreateFolder($path);
+		} catch (LockedException $e) {
+			for ($i = 0; $i < 20; $i++) {
+				usleep(150000);
+				if ($root->nodeExists($path)) {
+					$node = $root->get($path);
+					if ($node instanceof Folder) {
+						return $node;
+					}
+				}
+			}
+			throw $e;
+		}
 	}
 }

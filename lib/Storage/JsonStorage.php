@@ -67,7 +67,7 @@ class JsonStorage {
 	// ---------------------------------------------------------------- lists
 
 	public function listsFolder(): Folder {
-		return $this->dataFolder()->getOrCreateFolder('lists');
+		return $this->folders->ensureFolder($this->dataFolder(), 'lists');
 	}
 
 	/** @return array<int, array> all lists, sorted by name */

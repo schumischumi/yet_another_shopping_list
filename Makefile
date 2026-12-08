@@ -1,12 +1,48 @@
-.PHONY: help build watch test appstore clean selinux
+.PHONY: help build watch test appstore clean selinux deploy dev-up
 
 APP_ID := yet_another_shopping_list
+DEV_CONTAINER := yasl-nc
 
 help:
 	@echo "make build     - build frontend assets (js/)"
 	@echo "make watch     - watch-mode frontend build"
 	@echo "make test      - run PHPUnit tests (needs PHP 8.2+; or use docker)"
 	@echo "make appstore  - package the app tarball into build/"
+	@echo "make dev-up    - (re)create the podman dev container (no bind mount)"
+	@echo "make deploy    - sync the app into the running dev container + reload Apache"
+
+# Create/recreate the dev container. The app is copied in (no host bind mount,
+# so no SELinux relabeling friction); data lives in a named volume.
+dev-up:
+	-podman rm -f $(DEV_CONTAINER) 2>/dev/null
+	-podman volume rm yasl-data 2>/dev/null
+	podman run -d --name $(DEV_CONTAINER) \
+		-p 8080:80 \
+		-e SQLITE_DATABASE=nextcloud \
+		-e NEXTCLOUD_ADMIN_USER=admin \
+		-e NEXTCLOUD_ADMIN_PASSWORD=admin \
+		-e NEXTCLOUD_TRUSTED_DOMAINS=localhost \
+		-v yasl-data:/var/www/html/data \
+		docker.io/library/nextcloud:34
+	@for i in $$(seq 1 24); do \
+		curl -s http://localhost:8080/status.php | grep -q '"installed":true' && break; \
+		sleep 5; \
+	done
+	podman exec -u root $(DEV_CONTAINER) chown www-data:www-data /var/www/html/custom_apps
+	@$(MAKE) deploy
+	@podman exec -u www-data $(DEV_CONTAINER) php occ app:enable $(APP_ID)
+	@podman exec -u www-data $(DEV_CONTAINER) php occ app:install notes || true
+	@podman exec -u www-data $(DEV_CONTAINER) php occ app:install cookbook || true
+
+# Copy the app (minus dev artifacts) into the running container and reload Apache
+# so opcache picks up the change immediately.
+deploy:
+	tar -czf - --exclude-vcs --exclude=node_modules --exclude=build --exclude=tools \
+		--exclude=tests --exclude=scripts --exclude=compose.yaml --exclude=Makefile \
+		--exclude=PLAN.md --exclude=package-lock.json --exclude=.unipi --exclude=src -C . . \
+		| podman exec -i $(DEV_CONTAINER) tar -xzf - -C /var/www/html/custom_apps/$(APP_ID)
+	podman exec $(DEV_CONTAINER) sh -c 'chown -R www-data:www-data /var/www/html/custom_apps/$(APP_ID) 2>/dev/null || true'
+	podman exec $(DEV_CONTAINER) sh -c 'kill -USR1 1 2>/dev/null || apachectl -k graceful 2>/dev/null || true'
 
 build:
 	npm ci

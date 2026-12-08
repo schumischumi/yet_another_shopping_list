@@ -16,7 +16,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
-use OCP\AppFramework\Route;
+use OCP\AppFramework\Http\Attribute\Route;
 use OCP\IConfig;
 use OCP\IRequest;
 
@@ -38,31 +38,31 @@ class ApiController extends Controller {
 	// ---------------------------------------------------------------- groups
 
 	#[NoAdminRequired]
-	#[Route('/api/groups', methods: ['GET'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'GET', '/api/groups')]
 	public function getGroups(): JSONResponse {
 		return new JSONResponse(['groups' => $this->groups->getAll()]);
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/groups', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/groups')]
 	public function createGroup(string $name, array $items = [], array $source = []): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->groups->create($name, $items, $source)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/groups/{id}', methods: ['PUT'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'PUT', '/api/groups/{id}')]
 	public function updateGroup(string $id, string $name, array $items = []): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->groups->update($id, $name, $items)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/groups/{id}', methods: ['DELETE'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'DELETE', '/api/groups/{id}')]
 	public function deleteGroup(string $id): JSONResponse {
 		return $this->guard(fn () => new JSONResponse(['deleted' => $this->groups->delete($id)]));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/groups/reorder', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/groups/reorder')]
 	public function reorderGroups(array $ids): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->groups->reorder($ids)));
 	}
@@ -70,73 +70,73 @@ class ApiController extends Controller {
 	// ---------------------------------------------------------------- lists
 
 	#[NoAdminRequired]
-	#[Route('/api/lists', methods: ['GET'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'GET', '/api/lists')]
 	public function getLists(): JSONResponse {
 		return new JSONResponse(['lists' => $this->lists->getAll()]);
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists')]
 	public function createList(string $name): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->create($name)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}', methods: ['DELETE'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'DELETE', '/api/lists/{id}')]
 	public function deleteList(string $id): JSONResponse {
 		return $this->guard(fn () => new JSONResponse(['deleted' => $this->lists->delete($id)]));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/items', methods: ['PUT'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'PUT', '/api/lists/{id}/items')]
 	public function updateListItems(string $id, array $items): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->updateItems($id, $items)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/items', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/items')]
 	public function addListItem(string $id, array $item): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->addItem($id, $item)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/items/{itemId}', methods: ['DELETE'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'DELETE', '/api/lists/{id}/items/{itemId}')]
 	public function deleteListItem(string $id, string $itemId): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->deleteItem($id, $itemId)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/clear-checked', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/clear-checked')]
 	public function clearChecked(string $id): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->clearChecked($id)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/reorder', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/reorder')]
 	public function reorderList(string $id, array $ids): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->reorder($id, $ids)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/add-group', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/add-group')]
 	public function addGroupToList(string $id, string $groupId): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->addGroup($id, $groupId)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/re-add', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/re-add')]
 	public function reAddFromHistory(string $id, string $entryId): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->reAdd($id, $entryId)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/export', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/export')]
 	public function exportList(string $id, bool $groupHeadings = true, bool $uncheckedOnly = false): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->export->export($id, $groupHeadings, $uncheckedOnly)));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/lists/{id}/sync', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/sync')]
 	public function syncList(string $id): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->sync->sync($id)));
 	}
@@ -144,13 +144,13 @@ class ApiController extends Controller {
 	// ---------------------------------------------------------------- cookbook
 
 	#[NoAdminRequired]
-	#[Route('/api/cookbook/recipes', methods: ['GET'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'GET', '/api/cookbook/recipes')]
 	public function getCookbookRecipes(): JSONResponse {
 		return $this->guard(fn () => new JSONResponse(['recipes' => $this->cookbook->listRecipes()]));
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/cookbook/import', methods: ['POST'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/cookbook/import')]
 	public function importCookbookRecipe(string $recipePath): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->cookbook->import($recipePath)));
 	}
@@ -158,7 +158,7 @@ class ApiController extends Controller {
 	// ---------------------------------------------------------------- settings
 
 	#[NoAdminRequired]
-	#[Route('/api/settings', methods: ['GET'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'GET', '/api/settings')]
 	public function getSettings(): JSONResponse {
 		$app = Application::APP_NAME;
 		$resolved = [];
@@ -192,7 +192,7 @@ class ApiController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[Route('/api/settings', methods: ['PUT'])]
+	#[Route(Route::TYPE_FRONTPAGE, 'PUT', '/api/settings')]
 	public function updateSettings(
 		string $dataFolder = '',
 		string $cookbookFolder = '',
