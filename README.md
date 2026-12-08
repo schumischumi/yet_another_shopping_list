@@ -66,6 +66,16 @@ npm ci && npm run watch
 docker compose exec -u www-data nextcloud composer install
 ```
 
+If `occ app:install` fails (e.g. "Cannot write into apps directory"), install Notes/Cookbook from source instead. **A source clone ships no built JS assets** (you'd get "Could not find resource notes/js/notes-dashboard.js" and a broken Notes UI), so build them first and copy the result into `apps/`:
+
+```bash
+git clone --depth 1 https://github.com/nextcloud/notes /tmp/notes
+git clone --depth 1 https://github.com/nextcloud/cookbook /tmp/cookbook
+(cd /tmp/notes && npm ci && npm run build)
+(cd /tmp/cookbook && npm ci && npm run build)
+# copy into the container (excluding node_modules/.git), then chown www-data
+```
+
 After rebuilding assets, **hard-reload** the browser (app assets carry far-future cache headers).
 
 **SELinux hosts (Fedora/RHEL):** the compose mount uses the `:z` shared label. If the dev container suddenly cannot read files after host-side edits (labels get rewritten), run `make selinux` (or `chcon -R 'system_u:object_r:container_file_t:s0' .`) to relabel the tree.
