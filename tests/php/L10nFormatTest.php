@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
  * Nextcloud's L10N loader requires the {"translations": {...}, "pluralForm": ...}
  * envelope — a flat map crashes every page that initializes the navigation
  * (array_merge(null)). Guard the format so this can't regress.
+ *
+ * Also guards that every t('yet_another_shopping_list', '...') string used in
+ * the Vue sources has a de.json entry — missing keys silently render English.
  */
 class L10nFormatTest extends TestCase {
 
@@ -57,5 +60,37 @@ class L10nFormatTest extends TestCase {
 			$this->assertStringContainsString(json_encode($source, $flags), $js, "missing key: $source");
 			$this->assertStringContainsString(json_encode($translation, $flags), $js, "missing translation for: $source");
 		}
+	}
+
+	/**
+	 * Every t('yet_another_shopping_list', '...') string used in the Vue sources
+	 * must have a de.json entry — a missing key silently renders English.
+	 */
+	public function testEveryUsedUiStringHasGermanTranslation(): void {
+		$data = json_decode((string)file_get_contents(__DIR__ . '/../../l10n/de.json'), true);
+		$keys = array_keys($data['translations']);
+
+		$used = [];
+		$iterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator(__DIR__ . '/../../src')
+		);
+		foreach ($iterator as $file) {
+			if (!$file->isFile() || !preg_match('/\.(vue|js)$/', $file->getPathname())) {
+				continue;
+			}
+			$source = (string)file_get_contents($file->getPathname());
+			preg_match_all("/t\\(\\s*'yet_another_shopping_list'\\s*,\\s*'([^']*)'/", $source, $matches);
+			foreach ($matches[1] as $string) {
+				$used[$string] = true;
+			}
+		}
+
+		$this->assertNotEmpty($used, 'no t() strings found in src/ — the scan regex is broken');
+		$missing = array_values(array_diff(array_keys($used), $keys));
+		$this->assertSame(
+			[],
+			$missing,
+			'de.json is missing translations for: ' . implode(' | ', $missing)
+		);
 	}
 }

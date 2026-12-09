@@ -3,11 +3,8 @@
     <header class="app-header">
       <h2>{{ t('yet_another_shopping_list', 'Shopping List') }}</h2>
       <nav class="tabs">
-        <button :class="{ active: tab === 'lists' }" @click="tab = 'lists'">
+        <button :class="{ active: tab === 'main' }" @click="tab = 'main'">
           {{ t('yet_another_shopping_list', 'Lists') }}
-        </button>
-        <button :class="{ active: tab === 'groups' }" @click="tab = 'groups'">
-          {{ t('yet_another_shopping_list', 'Groups') }}
         </button>
         <button :class="{ active: tab === 'settings' }" @click="tab = 'settings'">
           {{ t('yet_another_shopping_list', 'Settings') }}
@@ -17,26 +14,28 @@
 
     <p v-if="error" class="error">{{ error }}</p>
 
-    <ListPane
-      v-if="tab === 'lists'"
-      :lists="lists"
-      :groups="groups"
-      :selected-id="selectedListId"
-      :settings="settings"
-      @update:selected-id="selectedListId = $event"
-      @refresh="refresh"
-      @error="error = $event"
-    />
-    <GroupLibrary
-      v-if="tab === 'groups'"
-      :groups="groups"
-      :lists="lists"
-      @refresh="refresh"
-      @error="error = $event"
-      @add-to-list="onAddToSelectedList"
-    />
+    <div v-if="tab === 'main'" class="panes">
+      <GroupLibrary
+        class="pane pane-groups"
+        :groups="groups"
+        :lists="lists"
+        @refresh="refresh"
+        @error="error = $event"
+        @add-to-list="onAddToSelectedList"
+      />
+      <ListPane
+        class="pane pane-list"
+        :lists="lists"
+        :groups="groups"
+        :selected-id="selectedListId"
+        :settings="settings"
+        @update:selected-id="selectedListId = $event"
+        @refresh="refresh"
+        @error="error = $event"
+      />
+    </div>
     <SettingsPane
-      v-if="tab === 'settings'"
+      v-else
       @refresh="refresh"
       @error="error = $event"
     />
@@ -55,7 +54,7 @@ export default {
   components: { ListPane, GroupLibrary, SettingsPane },
   data() {
     return {
-      tab: 'lists',
+      tab: 'main',
       groups: [],
       lists: [],
       settings: {},
@@ -71,7 +70,7 @@ export default {
     async onAddToSelectedList(group) {
       // Touch fallback for drag & drop: add the group to the currently selected list.
       if (!this.selectedListId) {
-        this.error = this.t('yet_another_shopping_list', 'Select a list first (Lists tab)')
+        this.error = this.t('yet_another_shopping_list', 'Select a list first')
         return
       }
       try {
@@ -137,5 +136,24 @@ export default {
   background: var(--color-error-bg, #fde8e8);
   padding: 8px 12px;
   border-radius: var(--border-radius-large, 8px);
+}
+/* Two-pane layout (PLAN §8): group library left, shopping list right.
+   Drag & drop needs both visible at once; stacks on narrow screens. */
+.panes {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.pane-groups {
+  flex: 0 1 340px;
+  min-width: 280px;
+}
+.pane-list {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .panes { flex-direction: column; }
+  .pane-groups, .pane-list { width: 100%; }
 }
 </style>

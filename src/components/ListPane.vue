@@ -23,7 +23,7 @@
     </div>
 
     <div v-if="!list" class="empty">
-      {{ t('yet_another_shopping_list', 'Create a list, then drag groups from the Groups tab onto it.') }}
+      {{ t('yet_another_shopping_list', 'Create a list, then drag groups onto it.') }}
     </div>
 
     <template v-else>
@@ -67,7 +67,7 @@
       </div>
 
       <p class="hint">
-        {{ t('yet_another_shopping_list', 'Drag groups from the Groups tab onto this list (or use “Add to list” on a group).') }}
+        {{ t('yet_another_shopping_list', 'Drag groups onto this list (or use “Add to list” on a group).') }}
       </p>
     </template>
   </div>
@@ -132,8 +132,10 @@ export default {
           }
           const ids = [...this.$refs.itemList.children].map((el) => el.dataset.id)
           try {
-            this.$emit('refresh')
+            // Save first, then refresh — refreshing before the PUT lands can
+            // re-render the stale server order and snap the drag back.
             await reorderList(this.list.id, ids)
+            this.$emit('refresh')
           } catch (e) {
             this.$emit('error', this.errText(e))
           }
