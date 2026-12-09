@@ -14,31 +14,33 @@
 
     <p v-if="error" class="error">{{ error }}</p>
 
-    <div v-if="tab === 'main'" class="panes">
-      <GroupLibrary
-        class="pane pane-groups"
-        :groups="groups"
-        :lists="lists"
-        @refresh="refresh"
-        @error="error = $event"
-        @add-to-list="onAddToSelectedList"
-      />
-      <ListPane
-        class="pane pane-list"
-        :lists="lists"
-        :groups="groups"
-        :selected-id="selectedListId"
-        :settings="settings"
-        @update:selected-id="selectedListId = $event"
+    <div class="app-content">
+      <div v-if="tab === 'main'" class="panes">
+        <GroupLibrary
+          class="pane pane-groups"
+          :groups="groups"
+          :lists="lists"
+          @refresh="refresh"
+          @error="error = $event"
+          @add-to-list="onAddToSelectedList"
+        />
+        <ListPane
+          class="pane pane-list"
+          :lists="lists"
+          :groups="groups"
+          :selected-id="selectedListId"
+          :settings="settings"
+          @update:selected-id="selectedListId = $event"
+          @refresh="refresh"
+          @error="error = $event"
+        />
+      </div>
+      <SettingsPane
+        v-else
         @refresh="refresh"
         @error="error = $event"
       />
     </div>
-    <SettingsPane
-      v-else
-      @refresh="refresh"
-      @error="error = $event"
-    />
   </div>
 </template>
 
@@ -109,6 +111,13 @@ export default {
   margin: 0 auto;
   padding: 16px;
   color: var(--color-main-text);
+  /* Nextcloud's #content is a fixed-height flex box with overflow:clip, so a
+     tall app gets clipped with no scrollbar. Fill the available height and let
+     the content region scroll instead (header stays put). */
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 .app-header {
   display: flex;
@@ -117,6 +126,13 @@ export default {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 16px;
+  flex-shrink: 0;
+}
+/* Scrollable region below the fixed header (list panes or settings). */
+.app-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .tabs button {
   padding: 8px 16px;

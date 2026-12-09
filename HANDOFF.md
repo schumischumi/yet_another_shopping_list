@@ -67,6 +67,13 @@ names) that unit tests with OCP stubs cannot reach.
 5. **Sortable refresh race in `ListPane.onEnd`** — it emitted `refresh` *before* awaiting
    `reorderList`, so the GET could re-render the stale server order and snap the drag back. Now
    awaits the PUT first (matches GroupLibrary and all other actions).
+6. **Long lists/groups were clipped with no scrollbar** (found when testing locally). Nextcloud's
+   `#content` is `display:flex; position:fixed; height:var(--body-height); overflow:clip` (server.css),
+   and our app is placed directly in it (no `#app-content` scroll wrapper), so anything taller than the
+   viewport was clipped and unreachable. Fix in `App.vue`: `.app` is now `height:100%; box-sizing:border-box;
+   display:flex; flex-direction:column`, with a new `.app-content` region (`flex:1 1 auto; min-height:0;
+   overflow-y:auto`) wrapping the panes/settings so the header stays fixed and the content scrolls.
+   Verified on NC 34 and NC 33 (15-item list scrolls to the last item).
 
 ---
 
