@@ -68,7 +68,9 @@ dev-up-nc33:
 deploy: l10n
 	tar -czf - --exclude-vcs --exclude=node_modules --exclude=build --exclude=tools \
 		--exclude=tests --exclude=scripts --exclude=compose.yaml --exclude=Makefile \
-		--exclude=PLAN.md --exclude=package-lock.json --exclude=.unipi --exclude=src -C . . \
+		--exclude=PLAN.md --exclude=HANDOFF.md --exclude=package-lock.json \
+		--exclude=.unipi --exclude=.phpunit.result.cache --exclude=js/main.css \
+		--exclude=src -C . . \
 		| podman exec -i $(DEV_CONTAINER) tar -xzf - -C /var/www/html/custom_apps/$(APP_ID)
 	podman exec $(DEV_CONTAINER) sh -c 'chown -R www-data:www-data /var/www/html/custom_apps/$(APP_ID) 2>/dev/null || true'
 	podman exec $(DEV_CONTAINER) sh -c 'kill -USR1 1 2>/dev/null || apachectl -k graceful 2>/dev/null || true'
@@ -125,6 +127,10 @@ appstore: build
 		--exclude=package-lock.json \
 		--exclude=vite.config.js \
 		--exclude=phpunit.xml \
+		--exclude=PLAN.md \
+		--exclude=HANDOFF.md \
+		--exclude=.phpunit.result.cache \
+		--exclude=js/main.css \
 		-C . .
 	@echo "wrote build/$(APP_ID).tar.gz"
 
