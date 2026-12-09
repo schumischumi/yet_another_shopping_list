@@ -7,8 +7,10 @@ Last updated: 2026-12-09 (session end, second pass). Repo: `/home/user/git/yet_a
 The app is **feature-complete and verified end-to-end**: every UI flow has been clicked through in
 the browser (German), and a new stdlib-only HTTP E2E script (`tools/httpe2e.py`, `make testhttp`)
 exercises all 22 API endpoints against the running container — **all checks pass**. Unit suite:
-**47 tests / 417 assertions green** (`make test`). Five bugs were found and fixed this session
-(see below). Remaining work: min-version smoke test on `nextcloud:33` and optional polish.
+**47 tests / 417 assertions green** (`make test`). **Min-version smoke test passed:** a fresh
+`nextcloud:33` container (`make dev-up-nc33`, port 8081) runs the same E2E suite green, page +
+German l10n verified. Five bugs were found and fixed this session (see below). Remaining work:
+optional polish only.
 
 ---
 
@@ -89,20 +91,25 @@ already registered, so no `loadTranslations()` call is needed in `main.js`.
 ## Dev environment (podman; no sudo, no host PHP)
 
 - Container **`yasl-nc`**, image `nextcloud:34`, SQLite, **admin/admin**, port **8080**.
+- Container **`yasl-nc33`**, image `nextcloud:33` (min-version smoke test), port **8081**, volume
+  `yasl-data33`; recreate with `make dev-up-nc33`.
 - **No bind mount** (removed to avoid SELinux relabel friction). The app is copied into the
-  container; data persists in named volume **`yasl-data`**. Notes 6.1.1 + Cookbook 0.11.12 in
-  `custom_apps` with built assets. Admin language `de`.
+  container; data persists in named volumes. Notes 6.1.1 + Cookbook 0.11.12 in `custom_apps` with
+  built assets. Admin language `de` (set by dev-up; **required** for the cookbook folder check —
+  folder resolution uses `t('Recipes')`, which is `/Rezepte` only for a German user).
 - Data lives at `/var/www/html/data/admin/files/` — lists in `Einkaufsliste/lists/`, exports in
   `Notes/`, cookbook recipes in `Rezepte/`.
 
 **Commands:**
 ```bash
-make dev-up    # (re)create the dev container: fresh Nextcloud + enable app + install notes/cookbook
-make deploy    # tar-sync the repo into the running container + reload Apache (clears opcache)
-make test      # PHPUnit 11 via php:8.3-cli container
-make testhttp  # HTTP E2E against the running container (stdlib python3, no deps)
-make build     # npm ci + npm run build (frontend -> js/main.js; postbuild moves css to css/main.css)
-make appstore  # package build/yet_another_shopping_list.tar.gz
+make dev-up       # (re)create the dev container (NC 34, :8080): app + notes/cookbook + lang de
+make dev-up-nc33  # (re)create the min-version container (NC 33, :8081), same setup
+make deploy       # tar-sync the repo into the running container + reload Apache (clears opcache)
+make test         # PHPUnit 11 via php:8.3-cli container
+make testhttp     # HTTP E2E against :8080 (stdlib python3, no deps)
+python3 tools/httpe2e.py http://localhost:8081   # same E2E against the NC 33 container
+make build        # npm ci + npm run build (frontend -> js/main.js; postbuild moves css to css/main.css)
+make appstore     # package build/yet_another_shopping_list.tar.gz
 ```
 
 **Gotchas:**
@@ -123,9 +130,10 @@ make appstore  # package build/yet_another_shopping_list.tar.gz
 
 Branch `main`, recent commits (newest first):
 ```
-<new> HTTP E2E script + HANDOFF update
-<new> UI: two-pane layout, German strings, Sortable race fix
-<new> Fix add-item wiring + item-state preservation
+<HEAD> Makefile: dev-up-nc33 target + fresh-container mkdir fix; HANDOFF
+a48e529 Add HTTP E2E script (make testhttp) + HANDOFF update
+50cc4cc UI: two-pane layout per PLAN.md sec.8; German strings; Sortable race fix
+15a6953 Fix add-item: bind JSON body params by name; preserve item state
 9e17fee Fix frontend l10n: generate l10n/{lang}.js wrappers, load via translation()
 a3ab575 Add HANDOFF.md: session state, fixed bugs, open frontend-l10n issue, dev commands
 604c9b8 Fix routing/CSRF/lock-race; copy-based dev deploy
@@ -140,10 +148,14 @@ Nothing has been pushed to `origin` yet.
 
 ## Remaining TODO
 
-- **Min-version smoke test on `nextcloud:33`** before release (flip dev container image / compose).
 - **Visual drag-reorder** (SortableJS items & groups) could not be driven by synthetic events in the
   automated browser — the reorder APIs are covered by `make testhttp`, and the Sortable wiring is
   verified in code, but a human should do one real drag to be sure.
 - Optional polish per PLAN.md (psalm / php-cs-fixer / ESLint light passes).
 - Production packaging is settled: `make appstore` tarball; `l10n/*.js` generation is part of
   `npm run build`, so the shipped tarball includes it (verified).
+
+**Done this session (was TODO before):** min-version smoke test on NC 33 — fresh container via
+`make dev-up-nc33`, app enabled, all 29 HTTP E2E checks green, page renders with `l10n/de.js`
+before `main.js` and correct German strings. Also fixed a latent `dev-up` bug: it never created
+`custom_apps/<app>` before the tar deploy, so a truly fresh container failed the copy.

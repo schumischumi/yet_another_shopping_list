@@ -1,4 +1,4 @@
-.PHONY: help build watch test testhttp appstore clean selinux deploy dev-up l10n
+.PHONY: help build watch test testhttp appstore clean selinux deploy dev-up dev-up-nc33 l10n
 
 APP_ID := yet_another_shopping_list
 DEV_CONTAINER := yasl-nc
@@ -10,6 +10,7 @@ help:
 	@echo "make testhttp  - run the HTTP E2E against the dev container (make dev-up first)"
 	@echo "make appstore  - package the app tarball into build/"
 	@echo "make dev-up    - (re)create the podman dev container (no bind mount)"
+	@echo "make dev-up-nc33 - (re)create a Nextcloud 33 (min-version) container on :8081"
 	@echo "make deploy    - sync the app into the running dev container + reload Apache"
 
 # Create/recreate the dev container. The app is copied in (no host bind mount,
@@ -30,10 +31,37 @@ dev-up:
 		sleep 5; \
 	done
 	podman exec -u root $(DEV_CONTAINER) chown www-data:www-data /var/www/html/custom_apps
+	podman exec $(DEV_CONTAINER) mkdir -p /var/www/html/custom_apps/$(APP_ID)
 	@$(MAKE) deploy
 	@podman exec -u www-data $(DEV_CONTAINER) php occ app:enable $(APP_ID)
+	@podman exec -u www-data $(DEV_CONTAINER) php occ user:setting admin core lang de
 	@podman exec -u www-data $(DEV_CONTAINER) php occ app:install notes || true
 	@podman exec -u www-data $(DEV_CONTAINER) php occ app:install cookbook || true
+
+# Second dev container on the minimum supported version (Nextcloud 33), port 8081.
+# Used for the min-version smoke test; run `make testhttp` against http://localhost:8081.
+dev-up-nc33:
+	-podman rm -f yasl-nc33 2>/dev/null
+	-podman volume rm yasl-data33 2>/dev/null
+	podman run -d --name yasl-nc33 \
+		-p 8081:80 \
+		-e SQLITE_DATABASE=nextcloud \
+		-e NEXTCLOUD_ADMIN_USER=admin \
+		-e NEXTCLOUD_ADMIN_PASSWORD=admin \
+		-e NEXTCLOUD_TRUSTED_DOMAINS=localhost \
+		-v yasl-data33:/var/www/html/data \
+		docker.io/library/nextcloud:33
+	@for i in $$(seq 1 24); do \
+		curl -s http://localhost:8081/status.php | grep -q '"installed":true' && break; \
+		sleep 5; \
+	done
+	podman exec -u root yasl-nc33 chown www-data:www-data /var/www/html/custom_apps
+	podman exec yasl-nc33 mkdir -p /var/www/html/custom_apps/$(APP_ID)
+	@$(MAKE) deploy DEV_CONTAINER=yasl-nc33
+	@podman exec -u www-data yasl-nc33 php occ app:enable $(APP_ID)
+	@podman exec -u www-data yasl-nc33 php occ user:setting admin core lang de
+	@podman exec -u www-data yasl-nc33 php occ app:install notes || true
+	@podman exec -u www-data yasl-nc33 php occ app:install cookbook || true
 
 # Copy the app (minus dev artifacts) into the running container and reload Apache
 # so opcache picks up the change immediately.
