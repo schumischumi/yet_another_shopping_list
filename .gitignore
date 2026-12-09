@@ -2,7 +2,9 @@ node_modules/
 vendor/
 js/
 css/
+l10n/*.js
 build/
 tools/phpunit.phar
 tools/.phpunit.result.cache
 .unipi/
+.phpunit.result.cache

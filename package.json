@@ -5,8 +5,9 @@
   "description": "Nextcloud app: shopping lists with reusable ingredient groups",
   "scripts": {
     "dev": "vite",
-    "watch": "vite build --watch && node scripts/postbuild.mjs",
-    "build": "vite build && node scripts/postbuild.mjs",
+    "watch": "vite build --watch && node scripts/postbuild.mjs && node scripts/build-l10n.mjs",
+    "build": "vite build && node scripts/postbuild.mjs && node scripts/build-l10n.mjs",
+    "l10n": "node scripts/build-l10n.mjs",
     "lint": "eslint src"
   },
   "dependencies": {

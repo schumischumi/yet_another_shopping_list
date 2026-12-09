@@ -1,13 +1,13 @@
 # Handoff — Yet Another Shopping List (Nextcloud app)
 
-Last updated: 2026-12-08 (session end). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
+Last updated: 2026-12-09 (session end). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
 
 ## TL;DR
 
-The app **works end-to-end in the dev container**: page loads, Vue UI renders, API works,
-groups/lists/export/import logic is implemented and unit-tested. **One open bug remains:
-the frontend (Vue) UI stays English even when the instance language is German** (backend l10n
-works). The root cause is identified; the fix is the next task. See "OPEN ISSUE" below.
+The app **works end-to-end in the dev container**: page loads, Vue UI renders in the user's
+language (German verified in the browser), API works, groups/lists/export/import logic is
+implemented and unit-tested. The frontend-l10n bug from the 2026-12-08 session is **fixed**
+(see "FIXED" below). Remaining work is manual UI verification and the min-version test.
 
 ---
 
@@ -52,44 +52,42 @@ Cookbook import, re-add. These are covered by unit/E2E logic but need a manual U
 
 ---
 
-## OPEN ISSUE — frontend l10n stays English (NEXT TASK)
+## FIXED — frontend l10n (2026-12-09 session)
 
-**Symptom:** with instance/user language = `de`, the page title is German ("Einkaufsliste") but the
-Vue UI strings are English ("Lists", "Groups", "Settings"). `document.documentElement.lang === "de"`.
+**Bug:** with instance/user language = `de`, the page title was German but the Vue UI strings
+stayed English ("Lists", "Groups", "Settings").
 
-**Root cause (established):**
-- `@nextcloud/l10n`'s `loadTranslations(app)` fetches `generateFilePath(app,'l10n', lang+'.json')`
-  → `/custom_apps/yet_another_shopping_list/l10n/de.json`.
-- The server `.htaccess` rewrite sends any request whose file does **not** end in an allowed static
-  extension (`css|js|mjs|svg|gif|ico|jpg|jpeg|png|webp|html|otf|ttf|woff2?|map|webm|mp4|mp3|ogg|wav|flac|wasm|tflite`)
-  to `index.php`. **`.json` is not in that list** ⇒ the l10n JSON is routed to Nextcloud and 404s.
-  Confirmed: `curl /custom_apps/{app}/l10n/de.json` → 404 (Nextcloud HTML 404), while `.../js/main.js` → 200.
-- The mechanism that actually works: Nextcloud loads **`l10n/{lang}.js`** (`.js` is allowed, served
-  directly). Those files call `OC.L10N.register("<appId>", {...}, pluralForm)`. Core apps ship BOTH
-  `de.json` (source) and `de.js` (generated wrapper). Example: `/var/www/html/apps/files/l10n/de.js`
-  exists and starts with `OC.L10N.register("files", {...})`.
-- Frontend globals present: `_oc_l10n_registry_translations`, `_oc_l10n_registry_plural_functions`,
-  `_nc_l10n_language`, `_nc_l10n_locale`.
-- Verified our app (and Notes) `de.json` both 404 on direct fetch ⇒ our translations never load.
+**Root cause (confirmed):**
+- `.htaccess` serves only a fixed list of static extensions (`css|js|mjs|...`); **`.json` is not in
+  it** ⇒ a frontend fetch of `l10n/de.json` is rewritten to `index.php` and 404s (verified: our app
+  and Notes `de.json` both 404; `files/l10n/de.json` even 401s). So `@nextcloud/l10n`'s
+  `loadTranslations()` JSON fetch can never work on this server config.
+- The working mechanism: the page includes **`l10n/{lang}.js`** script tags (`.js` is served
+  directly), which call `OC.L10N.register("<appId>", {...}, pluralForm)` and populate
+  `globalThis._oc_l10n_registry_translations`. The template function `translation($app)`
+  (`lib/private/Template/functions.php` → `Util::addTranslations()` → `JSResourceLocator`'s `/l10n/`
+  special case) is what adds those tags — apps are **not** auto-included; the app must call
+  `translation()` itself. The core/enabled apps' l10n tags on our page (core, notifications, …)
+  come from the same mechanism.
+- `@nextcloud/l10n` v3's `loadTranslations()` returns early when the app is already registered,
+  so script-tag registration alone is sufficient — no `loadTranslations()` call needed in main.js.
 
-**To do tomorrow:**
-1. Determine how an app's `l10n/{lang}.js` gets referenced/loaded on its page. Investigation
-   pointers already found:
-   - `lib/private/Template/JSResourceLocator.php:52` — special-cases resources containing `/l10n/`.
-   - `lib/private/L10N/Factory.php` (lines ~577–616) — resolves `l10n/` dirs per app/core.
-   - Check whether the `.js` is auto-included for the active app, or whether apps must register it
-     (e.g. via `script()`/initial state), or whether it's produced by a build step.
-2. Generate `l10n/de.js` from `l10n/de.json` in the `OC.L10N.register("yet_another_shopping_list",
-   {...}, pluralForm)` format. Decide where the generation lives (a small node script in `scripts/`,
-   run by `npm run build`, is the likely home — keep `de.json` as source of truth).
-3. Re-deploy (`make deploy`), reload, confirm the Vue UI shows German ("Listen", "Gruppen", …).
-4. Alternative hypothesis to rule out: maybe the `.json` fetch is *supposed* to work and the 404 is
-   specific to pretty-urls/`custom_apps`; but evidence (both apps 404, `.js` mechanism present) points
-   to the `.js` route being correct.
+**Fix (committed):**
+- `scripts/build-l10n.mjs` — generates `l10n/{lang}.js` from each `l10n/{lang}.json` (de.json stays
+  the source of truth), in the core format `OC.L10N.register("yet_another_shopping_list",
+  {...}, "nplurals=2; plural=(n != 1);")`. Hooked into `npm run build` / `npm run watch`
+  (`npm run l10n` standalone), into `make deploy` (new `l10n` target) and `make appstore` (via build).
+- `templates/index.php` — calls `translation('yet_another_shopping_list')` **before** `script(...,
+  'main')` so `de.js` executes before the Vue bundle mounts (script order within an app = template
+  call order; verified in the DOM). `l10n/*.js` gitignored as a build artifact.
+- Regression test `tests/php/L10nFormatTest.php::testGermanJsWrapperMatchesTheJsonSource`
+  (skips when de.js isn't generated yet).
 
-**Useful diagnostics already run:**
-- `podman exec yasl-nc curl -s -o /dev/null -w "%{http_code}" http://localhost/custom_apps/<app>/l10n/de.json`
-- Browser: `performance.getEntriesByType('resource')` filtered for `.json`/`l10n` (showed the `.js` l10n loads).
+**Verified in the browser (admin lang=de):** UI renders "Einkaufsliste / Listen / Gruppen /
+Einstellungen / Liste anlegen / Erledigte entfernen …"; `yet_another_shopping_list` appears in
+`_oc_l10n_registry_translations`; the `de.js` script tag precedes `main.js`; console clean.
+English fallback verified (lang=en → no en.js tag — JSResourceLocator silently skips missing
+translation files — UI in English, no errors). App-store tarball contains `l10n/de.js`.
 
 ---
 
@@ -137,6 +135,6 @@ Nothing has been pushed to `origin` yet.
 - Manual UI pass: drag group → list, inline edit, check/reorder, clear-checked, export, round-trip
   sync, Cookbook import, re-add (touch fallback too).
 - Min-version smoke test on `nextcloud:33` before release (flip compose image / dev container).
-- Decide production packaging: `make appstore` tarball; ensure `l10n/*.js` generation is part of the
-  build so the shipped tarball includes it.
+- Production packaging is settled: `make appstore` tarball; `l10n/*.js` generation is part of
+  `npm run build`, so the shipped tarball includes it (verified).
 - Optional polish per PLAN.md (psalm/php-cs-fixer/ESLint light passes).

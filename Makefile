@@ -1,4 +1,4 @@
-.PHONY: help build watch test appstore clean selinux deploy dev-up
+.PHONY: help build watch test appstore clean selinux deploy dev-up l10n
 
 APP_ID := yet_another_shopping_list
 DEV_CONTAINER := yasl-nc
@@ -36,13 +36,18 @@ dev-up:
 
 # Copy the app (minus dev artifacts) into the running container and reload Apache
 # so opcache picks up the change immediately.
-deploy:
+deploy: l10n
 	tar -czf - --exclude-vcs --exclude=node_modules --exclude=build --exclude=tools \
 		--exclude=tests --exclude=scripts --exclude=compose.yaml --exclude=Makefile \
 		--exclude=PLAN.md --exclude=package-lock.json --exclude=.unipi --exclude=src -C . . \
 		| podman exec -i $(DEV_CONTAINER) tar -xzf - -C /var/www/html/custom_apps/$(APP_ID)
 	podman exec $(DEV_CONTAINER) sh -c 'chown -R www-data:www-data /var/www/html/custom_apps/$(APP_ID) 2>/dev/null || true'
 	podman exec $(DEV_CONTAINER) sh -c 'kill -USR1 1 2>/dev/null || apachectl -k graceful 2>/dev/null || true'
+
+# Generate l10n/{lang}.js from l10n/{lang}.json (frontend translations).
+# Nextcloud does not serve .json files, so the Vue UI needs the .js wrapper.
+l10n:
+	@node scripts/build-l10n.mjs
 
 build:
 	npm ci
