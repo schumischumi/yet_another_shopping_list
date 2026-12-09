@@ -95,8 +95,15 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/items')]
-	public function addListItem(string $id, array $item): JSONResponse {
-		return $this->guard(fn () => new JSONResponse($this->lists->addItem($id, $item)));
+	// Body keys bind to parameter names by convention (createGroup & co): the
+	// frontend POSTs {name, qty}, not {item: {...}} — an `array $item` parameter
+	// would bind to null and the framework would answer with a bare 400.
+	public function addListItem(string $id, string $name = '', string $qty = '', string $note = ''): JSONResponse {
+		return $this->guard(fn () => new JSONResponse($this->lists->addItem($id, [
+			'name' => $name,
+			'qty' => $qty,
+			'note' => $note,
+		])));
 	}
 
 	#[NoAdminRequired]

@@ -82,9 +82,29 @@ class ListService {
 		return $list;
 	}
 
+	/**
+	 * Append a single ad-hoc item. Existing items are kept verbatim — running them
+	 * through GroupService::normalizeItems (group-template semantics) would silently
+	 * drop `checked` and the `fromGroup` provenance of every other item.
+	 */
 	public function addItem(string $listId, array $item): array {
 		$list = $this->get($listId);
-		$list['items'] = GroupService::normalizeItems(array_merge($list['items'], [$item + ['checked' => false]]));
+		$name = trim((string)($item['name'] ?? ''));
+		if ($name === '') {
+			return $list; // nothing to add (the frontend guards empty names too)
+		}
+		$items = $list['items'] ?? [];
+		$items[] = [
+			'id' => GroupService::newId(),
+			'name' => $name,
+			'qty' => trim((string)($item['qty'] ?? '')),
+			'note' => trim((string)($item['note'] ?? '')),
+			'checked' => false,
+			'fromGroup' => null,
+			'fromGroupItem' => null,
+			'order' => count($items),
+		];
+		$list['items'] = $items;
 		$this->storage->saveList($list);
 		return $list;
 	}
