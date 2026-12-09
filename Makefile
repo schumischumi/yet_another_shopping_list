@@ -1,4 +1,4 @@
-.PHONY: help build watch test appstore clean selinux deploy dev-up l10n
+.PHONY: help build watch test testhttp appstore clean selinux deploy dev-up l10n
 
 APP_ID := yet_another_shopping_list
 DEV_CONTAINER := yasl-nc
@@ -7,6 +7,7 @@ help:
 	@echo "make build     - build frontend assets (js/)"
 	@echo "make watch     - watch-mode frontend build"
 	@echo "make test      - run PHPUnit tests (needs PHP 8.2+; or use docker)"
+	@echo "make testhttp  - run the HTTP E2E against the dev container (make dev-up first)"
 	@echo "make appstore  - package the app tarball into build/"
 	@echo "make dev-up    - (re)create the podman dev container (no bind mount)"
 	@echo "make deploy    - sync the app into the running dev container + reload Apache"
@@ -66,6 +67,11 @@ test:
 			&& php tools/phpunit.phar \
 			|| podman run --rm -w /app -v "$$(pwd)":/app:z docker.io/library/php:8.3-cli \
 				php /app/tools/phpunit.phar)
+
+# HTTP-level E2E against the running dev container: exercises the real API
+# wiring (body keys <-> controller parameter names) that unit tests can't reach.
+testhttp:
+	@python3 tools/httpe2e.py http://localhost:8080
 
 # Relabel the repo for container bind mounts on SELinux hosts (Fedora/RHEL).
 # Run this after editing files if the dev container suddenly "cannot open" them.

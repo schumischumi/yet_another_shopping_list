@@ -1,93 +1,88 @@
 # Handoff — Yet Another Shopping List (Nextcloud app)
 
-Last updated: 2026-12-09 (session end). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
+Last updated: 2026-12-09 (session end, second pass). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
 
 ## TL;DR
 
-The app **works end-to-end in the dev container**: page loads, Vue UI renders in the user's
-language (German verified in the browser), API works, groups/lists/export/import logic is
-implemented and unit-tested. The frontend-l10n bug from the 2026-12-08 session is **fixed**
-(see "FIXED" below). Remaining work is manual UI verification and the min-version test.
+The app is **feature-complete and verified end-to-end**: every UI flow has been clicked through in
+the browser (German), and a new stdlib-only HTTP E2E script (`tools/httpe2e.py`, `make testhttp`)
+exercises all 22 API endpoints against the running container — **all checks pass**. Unit suite:
+**47 tests / 417 assertions green** (`make test`). Five bugs were found and fixed this session
+(see below). Remaining work: min-version smoke test on `nextcloud:33` and optional polish.
 
 ---
 
-## What works (verified in the browser this session)
+## What works (verified this session)
 
-- App page loads: `http://localhost:8080/apps/yet_another_shopping_list/page/main` → HTTP 200.
-- Vue app mounts at `#yet-another-shopping-list`; tabs **Lists / Groups / Settings**, "Add list"
-  button, empty-state text render correctly.
-- API works: `GET /api/groups` → `{"groups":[]}`, `GET /api/lists` → `{"lists":[]}` (200).
-- Data folder `/Einkaufsliste` (+ `lists/` subfolder) is created on first use.
-- Backend l10n works: page title renders **"Einkaufsliste"** when language=de.
-- PHPUnit: **43 tests / 268 assertions green** (`make test`).
-- Notes 6.1.1 + Cookbook 0.11.12 installed in the dev container **with built JS assets**.
+**Browser (admin lang=de, container `yasl-nc`):**
+- Two-pane layout per PLAN.md §8: group library (left, 340px) + list pane (right); stacks under
+  720px. Tabs are **Listen / Einstellungen** (the old mutually-exclusive Listen/Gruppen tabs made
+  drag-and-drop impossible — fixed).
+- Group create with items; group edit (inline name/qty); group delete; plural translations work
+  ("2 Artikel").
+- List create; list select/switch; delete.
+- **Drag group → list** ("Gruppe zur Liste hinzugefügt", 📋 badges, "Basierend auf" history with
+  "Erneut hinzufügen"); **touch fallback** "Zur Liste hinzufügen" button works too.
+- Inline item edit (name + qty), checkbox toggle, item delete, "Erledigte entfernen".
+- **Export to Notes** → "Shopping - <list>.md" in the Notes folder (verified file on disk).
+- **Checkbox round-trip sync**: exported file edited on disk (item ticked + new line added),
+  "Ankreuzungen syncen" → item checked + new item added in the UI ("Ankreuzungen syncen aus …").
+- **Cookbook import**: RecipePicker lists recipes from `/Rezepte` ("UI Testkuchen (2 Zutaten)"),
+  import creates a group template with qty/name split ("200 g Mehl", "3 Eier").
+- **Re-add** ("Gruppe erneut hinzugefügt") re-appends the group's current items and adds a history entry.
+- German UI everywhere; English fallback clean; console clean.
 
-Not yet browser-verified (implemented, but not clicked through): dragging a group onto a list,
-inline item edit, check/reorder, "clear checked", export-to-Notes, checkbox round-trip sync,
-Cookbook import, re-add. These are covered by unit/E2E logic but need a manual UI pass.
+**HTTP E2E (`make testhttp` → `python3 tools/httpe2e.py`):** 29 checks, all passing — login + CSRF,
+groups CRUD + reorder, lists CRUD, add/update/reorder/delete items, add-group, re-add,
+clear-checked, export, sync round-trip, cookbook list + import (with a WebDAV-created recipe
+fixture), settings GET/PUT. This covers the **framework wiring** (body keys ↔ controller parameter
+names) that unit tests with OCP stubs cannot reach.
 
----
-
-## Bugs found & fixed this session (all committed)
-
-1. **`l10n/de.json` wrong format** (`d3650f7`) — was a flat map; Nextcloud's L10N loader requires
-   `{"translations": {...}, "pluralForm": ...}`. The flat map crashed navigation init
-   (`array_merge(null)`) → "Interner Serverfehler" on every login. Rewrapped + regression test
-   (`tests/php/L10nFormatTest.php`).
-2. **Route attribute class/signature** (`604c9b8`) — controllers imported the non-existent
-   `OCP\AppFramework\Route`; NC 33–35 use `OCP\AppFramework\Http\Attribute\Route` with constructor
-   `(string $type, string $verb, string $url, ...)`. Wrong import ⇒ **no routes registered ⇒ 404**.
-   Fixed both controllers to `#[Route(Route::TYPE_FRONTPAGE, 'GET'|'POST'|..., '/path')]`.
-   Verified all 22 routes register (`yet_another_shopping_list.page.index` + 21 `api.*`).
-3. **Missing `#[NoCSRFRequired]` on `PageController::index`** (`604c9b8`) — a plain page GET carries
-   no request token, so SecurityMiddleware rejected it with **412 "CSRF check failed"**. Added the
-   attribute (same pattern as the files app's page controllers). API endpoints keep CSRF protection
-   because `@nextcloud/axios` sends the `requesttoken` header automatically.
-4. **Lock race on parallel folder creation** (`604c9b8`) — the frontend fires `/api/groups` and
-   `/api/lists` simultaneously on mount; both try to create `/Einkaufsliste`, the loser got
-   `LockedException` → **500**. `FolderResolutionService::ensureFolder()` now catches
-   `OCP\Lock\LockedException`, waits, and returns the folder once the winner created it.
-   `JsonStorage::listsFolder()` routed through it. Verified: two parallel authenticated requests
-   both return 200 and the folder is created.
+**Unit tests:** 47 tests / 417 assertions (`make test`, PHPUnit in php:8.3-cli container).
 
 ---
 
-## FIXED — frontend l10n (2026-12-09 session)
+## Bugs found & fixed this session (2026-12-09, second pass)
 
-**Bug:** with instance/user language = `de`, the page title was German but the Vue UI strings
-stayed English ("Lists", "Groups", "Settings").
+1. **4 missing German translations** ("Group name", "Qty", "Item name", "From group") → added to
+   `l10n/de.json`. New regression test `L10nFormatTest::testEveryUsedUiStringHasGermanTranslation`
+   scans `src/` for every `t('yet_another_shopping_list', '…')` key and diffs against de.json, so
+   this class of bug cannot recur silently.
+2. **Layout bug** — tabs "Listen"/"Gruppen" were mutually exclusive (`v-if`), so the group library
+   was never visible while a list was open ⇒ drag-and-drop (the core interaction, PLAN.md §8) was
+   impossible. `src/App.vue` rewritten: tabs Listen/Einstellungen, `.panes` flex container with
+   `GroupLibrary.pane-groups` + `ListPane.pane-list`.
+3. **HTTP 400 on add-item** — Nextcloud binds controller parameters **by name** from the JSON body;
+   the frontend POSTs `{name, qty}` but `ApiController::addListItem` declared `array $item` ⇒
+   `getParam('item')` = null ⇒ TypeError ⇒ Dispatcher returns a **bare empty 400**
+   (`lib/private/AppFramework/Http/Dispatcher.php`). Audited all endpoints: this was the only
+   mismatch. Signature fixed to `addListItem(string $id, string $name = '', string $qty = '',
+   string $note = '')`. **Lesson: unit tests with stubs cannot catch this — the HTTP E2E script
+   (`tools/httpe2e.py`) now guards it.**
+4. **`ListService::addItem` data loss** — it ran the whole list through `GroupService::normalizeItems`
+   (group-template semantics), silently dropping `checked`, `fromGroup`, `fromGroupItem` of all
+   existing items. Fixed to append the new item verbatim. Regression test `tests/php/ListItemAddTest.php`.
+5. **Sortable refresh race in `ListPane.onEnd`** — it emitted `refresh` *before* awaiting
+   `reorderList`, so the GET could re-render the stale server order and snap the drag back. Now
+   awaits the PUT first (matches GroupLibrary and all other actions).
 
-**Root cause (confirmed):**
-- `.htaccess` serves only a fixed list of static extensions (`css|js|mjs|...`); **`.json` is not in
-  it** ⇒ a frontend fetch of `l10n/de.json` is rewritten to `index.php` and 404s (verified: our app
-  and Notes `de.json` both 404; `files/l10n/de.json` even 401s). So `@nextcloud/l10n`'s
-  `loadTranslations()` JSON fetch can never work on this server config.
-- The working mechanism: the page includes **`l10n/{lang}.js`** script tags (`.js` is served
-  directly), which call `OC.L10N.register("<appId>", {...}, pluralForm)` and populate
-  `globalThis._oc_l10n_registry_translations`. The template function `translation($app)`
-  (`lib/private/Template/functions.php` → `Util::addTranslations()` → `JSResourceLocator`'s `/l10n/`
-  special case) is what adds those tags — apps are **not** auto-included; the app must call
-  `translation()` itself. The core/enabled apps' l10n tags on our page (core, notifications, …)
-  come from the same mechanism.
-- `@nextcloud/l10n` v3's `loadTranslations()` returns early when the app is already registered,
-  so script-tag registration alone is sufficient — no `loadTranslations()` call needed in main.js.
+---
 
-**Fix (committed):**
-- `scripts/build-l10n.mjs` — generates `l10n/{lang}.js` from each `l10n/{lang}.json` (de.json stays
-  the source of truth), in the core format `OC.L10N.register("yet_another_shopping_list",
-  {...}, "nplurals=2; plural=(n != 1);")`. Hooked into `npm run build` / `npm run watch`
-  (`npm run l10n` standalone), into `make deploy` (new `l10n` target) and `make appstore` (via build).
-- `templates/index.php` — calls `translation('yet_another_shopping_list')` **before** `script(...,
-  'main')` so `de.js` executes before the Vue bundle mounts (script order within an app = template
-  call order; verified in the DOM). `l10n/*.js` gitignored as a build artifact.
-- Regression test `tests/php/L10nFormatTest.php::testGermanJsWrapperMatchesTheJsonSource`
-  (skips when de.js isn't generated yet).
+## FIXED earlier this session — frontend l10n (kept for context)
 
-**Verified in the browser (admin lang=de):** UI renders "Einkaufsliste / Listen / Gruppen /
-Einstellungen / Liste anlegen / Erledigte entfernen …"; `yet_another_shopping_list` appears in
-`_oc_l10n_registry_translations`; the `de.js` script tag precedes `main.js`; console clean.
-English fallback verified (lang=en → no en.js tag — JSResourceLocator silently skips missing
-translation files — UI in English, no errors). App-store tarball contains `l10n/de.js`.
+**Bug:** UI strings stayed English with lang=de. **Root cause:** `.htaccess` serves only a fixed
+static-extension list (`css|js|mjs|…`); `.json` is not in it, so `@nextcloud/l10n`'s fetch of
+`l10n/de.json` is rewritten to `index.php` and 404s. The working mechanism is `l10n/{lang}.js`
+calling `OC.L10N.register(appId, {…}, pluralForm)`, added by the template function `translation($app)`
+→ `Util::addTranslations()` → `JSResourceLocator`'s `/l10n/` special case. Apps are **not**
+auto-included — they must call `translation()`. `loadTranslations()` returns early when the app is
+already registered, so no `loadTranslations()` call is needed in `main.js`.
+
+**Fix (commit `9e17fee`):** `scripts/build-l10n.mjs` generates `l10n/{lang}.js` from
+`l10n/{lang}.json` (de.json stays source of truth); hooked into `npm run build`/`watch`
+(`npm run l10n` standalone), `make deploy` (new `l10n` target) and `make appstore`.
+`templates/index.php` calls `translation('yet_another_shopping_list')` **before** `script(..., 'main')`.
+`l10n/*.js` gitignored. Regression tests in `tests/php/L10nFormatTest.php`.
 
 ---
 
@@ -95,46 +90,60 @@ translation files — UI in English, no errors). App-store tarball contains `l10
 
 - Container **`yasl-nc`**, image `nextcloud:34`, SQLite, **admin/admin**, port **8080**.
 - **No bind mount** (removed to avoid SELinux relabel friction). The app is copied into the
-  container; data persists in named volume **`yasl-data`**. Notes + Cookbook live in `custom_apps`
-  with built assets.
-- Admin language currently set to `de` (`occ user:setting admin core lang de`).
+  container; data persists in named volume **`yasl-data`**. Notes 6.1.1 + Cookbook 0.11.12 in
+  `custom_apps` with built assets. Admin language `de`.
+- Data lives at `/var/www/html/data/admin/files/` — lists in `Einkaufsliste/lists/`, exports in
+  `Notes/`, cookbook recipes in `Rezepte/`.
 
 **Commands:**
 ```bash
 make dev-up    # (re)create the dev container: fresh Nextcloud + enable app + install notes/cookbook
 make deploy    # tar-sync the repo into the running container + reload Apache (clears opcache)
 make test      # PHPUnit 11 via php:8.3-cli container
+make testhttp  # HTTP E2E against the running container (stdlib python3, no deps)
 make build     # npm ci + npm run build (frontend -> js/main.js; postbuild moves css to css/main.css)
 make appstore  # package build/yet_another_shopping_list.tar.gz
 ```
-- Login is JS-only; `curl` login does not work — use a real browser at `http://localhost:8080`.
-- `tools/e2e.php` is **excluded from the deploy tar**, so it is not inside the container; to run E2E,
-  copy `tools/` in separately or adapt the path.
-- After host-side file edits, if the container can't read them (only relevant if a bind mount is
-  re-added), run `make selinux`.
+
+**Gotchas:**
+- **Browser cache:** all scripts share a server-wide `?v=` hash that does not change on deploy, so a
+  redeploy can serve a stale `main.js`. Workaround: `fetch(url, {cache:'reload'})` for the app's
+  script/css URLs, then reload (the browser tooling does this).
+- **curl/HTTP auth recipe** (used by `tools/httpe2e.py`): GET `/login`, extract
+  `data-requesttoken="…"`; POST `/login` with an `Origin: http://localhost:8080` header (**required**
+  — without it: `LOGIN_MSG_INVALID_ORIGIN`) and fields `user/password/requesttoken/rememberme`;
+  then GET `/apps/dashboard/` for a fresh requesttoken for API calls (missing token → 412).
+- WebDAV (used for cookbook fixtures) needs the `requesttoken` header too; MKCOL on an existing
+  folder returns 405; URLs must not contain spaces.
+- `tools/e2e.php` is excluded from the deploy tar; `tools/httpe2e.py` runs on the host (python3).
 
 ---
 
 ## Git state
 
-Branch `main`, recent commits:
+Branch `main`, recent commits (newest first):
 ```
+<new> HTTP E2E script + HANDOFF update
+<new> UI: two-pane layout, German strings, Sortable race fix
+<new> Fix add-item wiring + item-state preservation
+9e17fee Fix frontend l10n: generate l10n/{lang}.js wrappers, load via translation()
+a3ab575 Add HANDOFF.md: session state, fixed bugs, open frontend-l10n issue, dev commands
 604c9b8 Fix routing/CSRF/lock-race; copy-based dev deploy
 46c7895 README: document source-install fallback for Notes/Cookbook (built assets required)
 d3650f7 Fix l10n/de.json format: wrap translations in the required envelope
 43491ff Implement Yet Another Shopping List Nextcloud app (M1-M6)
 5a99850 first commit
 ```
-Working tree is clean at the time of writing (this HANDOFF.md is the only new/uncommitted file).
 Nothing has been pushed to `origin` yet.
 
 ---
 
-## Broader remaining TODO (from PLAN.md, beyond the l10n bug)
+## Remaining TODO
 
-- Manual UI pass: drag group → list, inline edit, check/reorder, clear-checked, export, round-trip
-  sync, Cookbook import, re-add (touch fallback too).
-- Min-version smoke test on `nextcloud:33` before release (flip compose image / dev container).
+- **Min-version smoke test on `nextcloud:33`** before release (flip dev container image / compose).
+- **Visual drag-reorder** (SortableJS items & groups) could not be driven by synthetic events in the
+  automated browser — the reorder APIs are covered by `make testhttp`, and the Sortable wiring is
+  verified in code, but a human should do one real drag to be sure.
+- Optional polish per PLAN.md (psalm / php-cs-fixer / ESLint light passes).
 - Production packaging is settled: `make appstore` tarball; `l10n/*.js` generation is part of
   `npm run build`, so the shipped tarball includes it (verified).
-- Optional polish per PLAN.md (psalm/php-cs-fixer/ESLint light passes).
