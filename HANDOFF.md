@@ -1,6 +1,6 @@
 # Handoff — Yet Another Shopping List (Nextcloud app)
 
-Last updated: 2026-12-09 (session end, second pass). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
+Last updated: 2026-12-10 (UI redesign session). Repo: `/home/user/git/yet_another_shopping_list`, branch `main`.
 
 ## TL;DR
 
@@ -17,9 +17,11 @@ optional polish only.
 ## What works (verified this session)
 
 **Browser (admin lang=de, container `yasl-nc`):**
-- Two-pane layout per PLAN.md §8: group library (left, 340px) + list pane (right); stacks under
-  720px. Tabs are **Listen / Einstellungen** (the old mutually-exclusive Listen/Gruppen tabs made
-  drag-and-drop impossible — fixed).
+- **Notes-style three-column layout** (redesigned 2026-12-10, see section below): list sidebar
+  (300px, translucent, active row with primary left-accent + count badges + bottom settings row),
+  groups column (250px, resizable via a 7px splitter, sticky primary toolbar), list detail (flex).
+  Independent scroll per column; stacks under 720px. Settings open as a modal so the columns stay
+  intact. (The old two-pane Listen/Einstellungen layout is gone.)
 - Group create with items; group edit (inline name/qty); group delete; plural translations work
   ("2 Artikel").
 - List create; list select/switch; delete.
@@ -43,6 +45,37 @@ names) that unit tests with OCP stubs cannot reach.
 **Unit tests:** 47 tests / 417 assertions (`make test`, PHPUnit in php:8.3-cli container).
 
 ---
+
+## UI redesign — Notes-style three columns (2026-12-10 session)
+
+The UI was rebuilt to mirror the Nextcloud **Notes app** layout (reference: `notes_app.png`):
+
+- **`src/components/ListSidebar.vue` (new)** — left column ~300px: shopping-list rows with
+  `{n} Artikel` count badges, ✕ delete on hover/active, new-list input + primary ＋ button, and a
+  bottom-pinned `⚙ Einkaufslisten-Einstellungen` row that opens the settings modal. Owns
+  `createNewList`/`removeList`.
+- **`src/App.vue`** — three full-height flex columns with independent scroll; a **7px draggable
+  splitter** between middle and right (clamped 180–480px); settings as a **modal** (backdrop + card
+  around `SettingsPane`). Tabs/header dropped. Unscoped fix: `#yet-another-shopping-list`
+  (`flex: 1 1 auto`) — `#content` is a flex-row and the mount div otherwise shrink-to-fits, leaving
+  a gap on the right.
+- **`src/components/ListPane.vue`** — list toolbar/select/create/delete removed (moved to sidebar).
+- **`src/components/GroupLibrary.vue`** — full-height flex; sticky full-width primary toolbar
+  (`Neue Gruppe`, `Aus Cookbook importieren`); scrollable group area; actions wrap under info.
+- Sidebar background is `color-mix(in srgb, var(--color-main-background-translucent) 82%, transparent)`
+  — theme-aware (~0.8 alpha white over the blue body in light mode, dark pane in dark mode).
+- Active row accent: 3px `--color-primary-element` left border + 10% primary tint background.
+- **Badge text uses `--color-primary-element`, NOT `--color-primary-element-text`** (the latter is
+  white-on-primary and was invisible on the light badge).
+- `l10n/de.json`: added `"Shopping list settings": "Einkaufslisten-Einstellungen"`.
+
+Verified in the browser on :8080 (light, lang=de): measured column geometry, list switching,
+independent scrolling, settings modal, splitter drag (250→310px), new-list creation, German strings.
+`make test` 47/422 green; `make testhttp` 29 green. Drag-reorder still needs a human (trusted events).
+
+**Gotchas:** the app page URL is `/apps/yet_another_shopping_list/page/main` (frontpage route);
+`/apps/yet_another_shopping_list` alone 404s. Fresh installs show the first-run wizard — dismiss with
+`DELETE /apps/firstrunwizard/wizard` (requesttoken header).
 
 ## Bugs found & fixed this session (2026-12-09, second pass)
 

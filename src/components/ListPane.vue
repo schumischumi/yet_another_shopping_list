@@ -4,24 +4,6 @@
     @dragover.prevent
     @drop.prevent="onDropGroup"
   >
-    <div class="list-toolbar">
-      <select :value="selectedId || ''" @change="$emit('update:selected-id', $event.target.value || null)">
-        <option v-for="list in lists" :key="list.id" :value="list.id">{{ list.name }}</option>
-        <option v-if="!lists.length" value="">{{ t('yet_another_shopping_list', 'No lists yet') }}</option>
-      </select>
-      <input
-        v-model="newListName"
-        :placeholder="t('yet_another_shopping_list', 'New list name')"
-        @keyup.enter="createNewList"
-      />
-      <button class="btn" @click="createNewList">{{ t('yet_another_shopping_list', 'Add list') }}</button>
-      <button
-        v-if="list"
-        class="btn danger"
-        @click="removeList"
-      >{{ t('yet_another_shopping_list', 'Delete list') }}</button>
-    </div>
-
     <div v-if="!list" class="empty">
       {{ t('yet_another_shopping_list', 'Create a list, then drag groups onto it.') }}
     </div>
@@ -78,7 +60,7 @@ import { t } from '@nextcloud/l10n'
 import Sortable from 'sortablejs'
 import BuiltFrom from './BuiltFrom.vue'
 import {
-  addGroupToList, addListItem, clearChecked, createList, deleteList, deleteListItem,
+  addGroupToList, addListItem, clearChecked, deleteListItem,
   exportList, reAddFromHistory, reorderList, syncList, updateListItems,
 } from '../api'
 
@@ -91,10 +73,9 @@ export default {
     selectedId: { type: String, default: null },
     settings: { type: Object, default: () => ({}) },
   },
-  emits: ['update:selected-id', 'refresh', 'error'],
+  emits: ['refresh', 'error'],
   data() {
     return {
-      newListName: '',
       newName: '',
       newQty: '',
       message: '',
@@ -144,32 +125,6 @@ export default {
     },
     errText(e) {
       return e?.response?.data?.error || String(e)
-    },
-    async createNewList() {
-      const name = this.newListName.trim()
-      if (!name) {
-        return
-      }
-      try {
-        const list = await createList(name)
-        this.newListName = ''
-        this.$emit('update:selected-id', list.id)
-        this.$emit('refresh')
-      } catch (e) {
-        this.$emit('error', this.errText(e))
-      }
-    },
-    async removeList() {
-      if (!this.list || !confirm(this.t('yet_another_shopping_list', 'Delete this list?'))) {
-        return
-      }
-      try {
-        await deleteList(this.list.id)
-        this.$emit('update:selected-id', null)
-        this.$emit('refresh')
-      } catch (e) {
-        this.$emit('error', this.errText(e))
-      }
     },
     async toggleItem(item) {
       item.checked = !item.checked
@@ -276,18 +231,8 @@ export default {
 </script>
 
 <style scoped>
-.list-toolbar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.list-toolbar select, .list-toolbar input {
-  padding: 8px;
-  border-radius: var(--border-radius-large, 8px);
-  border: 1px solid var(--color-border-dark, #ccc);
-  background: var(--color-main-background);
-  color: var(--color-main-text);
+.list-pane {
+  padding: 16px;
 }
 .list-actions {
   display: flex;
@@ -318,7 +263,7 @@ export default {
   cursor: grab;
 }
 .item.checked .name { text-decoration: line-through; opacity: 0.6; }
-.item .qty { width: 90px; }
+.item .qty { width: 110px; }
 .item .name { flex: 1; }
 .item input {
   border: none;

@@ -1,22 +1,23 @@
 <template>
   <div class="group-library">
     <div class="toolbar">
-      <button class="btn" @click="startCreate">{{ t('yet_another_shopping_list', 'New group') }}</button>
+      <button class="btn primary" @click="startCreate">{{ t('yet_another_shopping_list', 'New group') }}</button>
       <button class="btn" @click="openRecipePicker">
         {{ t('yet_another_shopping_list', 'Import from Cookbook') }}
       </button>
     </div>
 
-    <div v-if="editing" class="editor-wrap">
-      <GroupEditor
-        :group="editing"
-        @save="onSave"
-        @cancel="editing = null"
-        @error="$emit('error', $event)"
-      />
-    </div>
+    <div class="library-scroll">
+      <div v-if="editing" class="editor-wrap">
+        <GroupEditor
+          :group="editing"
+          @save="onSave"
+          @cancel="editing = null"
+          @error="$emit('error', $event)"
+        />
+      </div>
 
-    <ul ref="groupList" class="groups">
+      <ul ref="groupList" class="groups">
       <li
         v-for="group in groups"
         :key="group.id"
@@ -52,9 +53,10 @@
       </li>
     </ul>
 
-    <p v-if="!groups.length && !editing" class="empty">
-      {{ t('yet_another_shopping_list', 'No groups yet — create one or import from Cookbook.') }}
-    </p>
+      <p v-if="!groups.length && !editing" class="empty">
+        {{ t('yet_another_shopping_list', 'No groups yet — create one or import from Cookbook.') }}
+      </p>
+    </div>
 
     <RecipePicker
       v-if="pickerOpen"
@@ -152,7 +154,23 @@ export default {
 </script>
 
 <style scoped>
-.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+/* Middle column: full-height flex so the toolbar stays put while groups scroll. */
+.group-library {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.toolbar .btn { width: 100%; }
 .btn {
   padding: 8px 14px;
   border-radius: var(--border-radius-large, 8px);
@@ -161,12 +179,25 @@ export default {
   color: var(--color-main-text);
   cursor: pointer;
 }
+.btn.primary {
+  background: var(--color-primary-element);
+  border-color: transparent;
+  color: var(--color-primary-element-text);
+  font-weight: 600;
+}
+.btn.primary:hover { background: var(--color-primary-element-hover); }
 .btn.danger { color: var(--color-error-text, #e02424); }
 .btn.tiny { padding: 2px 8px; }
+.library-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .groups { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .group {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: flex-start;
   padding: 12px;
   border: 1px solid var(--color-border-dark, #ccc);
@@ -175,10 +206,11 @@ export default {
   cursor: grab;
 }
 .grip { color: var(--color-text-lighter); cursor: grab; }
-.group-info { flex: 1; }
+.group-info { flex: 1 1 120px; min-width: 0; }
 .count { color: var(--color-text-lighter); font-size: 0.85em; margin-left: 8px; }
 .preview { margin: 6px 0 0; padding-left: 18px; color: var(--color-text-lighter); font-size: 0.9em; }
-.group-actions { display: flex; flex-direction: column; gap: 4px; }
+/* Actions wrap under the info in the narrow column. */
+.group-actions { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 .editor-wrap { margin-bottom: 12px; }
 .empty { color: var(--color-text-lighter); }
 </style>
