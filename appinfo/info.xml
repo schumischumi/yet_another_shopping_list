@@ -29,7 +29,7 @@ Data is stored as plain JSON in a normal folder (default: `/Einkaufsliste`), so 
 	</dependencies>
 	<navigations>
 		<navigation>
-			<name>Shopping List</name>
+			<name>Shop by Recipe</name>
 			<route>yet_another_shopping_list.page.index</route>
 			<icon>app.svg</icon>
 			<order>7</order>
