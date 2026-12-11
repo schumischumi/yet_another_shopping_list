@@ -5,11 +5,11 @@
 	<name>Yet Another Shopping List</name>
 	<summary>Shopping lists with reusable ingredient groups</summary>
 	<description><![CDATA[
-Shopping lists with reusable ingredient groups.
+Shopping lists with reusable ingredient groups — kept in sync with the Nextcloud Notes app automatically.
 
 * Create reusable **groups** of items (e.g. the ingredients for an apple pie).
 * **Drag a group onto a shopping list** — items are copied as an editable snapshot, the group itself is never modified.
-* **Export to markdown** with `- [ ]` checkboxes into your Notes folder, so the list is readable on the iPhone via Nextcloud; ticking checkboxes syncs back into the app.
+* **Automatic Notes sync** — every list is written automatically as `- [ ]`-checkbox markdown into its own category folder inside the Notes app (the folder is found via the Notes app's settings and can be overridden in Settings), so it appears natively in Notes on your phone; ticking checkboxes in Notes syncs back into the app automatically — no manual export or sync buttons.
 * **Import ingredient lists from Nextcloud Cookbook** (uses the Cookbook app's own configured recipe folder, e.g. `/Rezepte` for German users — no hardcoded English paths).
 * Every list remembers the groups it was built from ("Built from" panel, one-click re-add).
 

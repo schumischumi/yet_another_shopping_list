@@ -8,7 +8,7 @@ help:
 	@echo "make watch     - watch-mode frontend build"
 	@echo "make test      - run PHPUnit tests (needs PHP 8.2+; or use docker)"
 	@echo "make testhttp  - run the HTTP E2E against the dev container (make dev-up first)"
-	@echo "make appstore  - package the app tarball into build/"
+	@echo "make appstore  - package the app tarball (top-level $(APP_ID)/ folder) into build/"
 	@echo "make dev-up    - (re)create the podman dev container (no bind mount)"
 	@echo "make dev-up-nc33 - (re)create a Nextcloud 33 (min-version) container on :8081"
 	@echo "make deploy    - sync the app into the running dev container + reload Apache"
@@ -108,10 +108,12 @@ testhttp:
 selinux:
 	@chcon -R 'system_u:object_r:container_file_t:s0' . 2>/dev/null || true
 
-# Build an app-store-style tarball: files at archive root, dev artifacts excluded.
+# Build an app-store-style tarball: everything wrapped in a single top-level
+# $(APP_ID)/ folder (store requirement: exactly one top-level folder named
+# after the app ID, with appinfo/info.xml inside). Dev artifacts excluded.
 appstore: build
-	@rm -rf build && mkdir -p build
-	tar -czf build/$(APP_ID).tar.gz \
+	@rm -rf build && mkdir -p build/$(APP_ID)
+	@tar -cf build/.stage.tar \
 		--exclude-vcs \
 		--exclude=node_modules \
 		--exclude=build \
@@ -129,9 +131,13 @@ appstore: build
 		--exclude=phpunit.xml \
 		--exclude=PLAN.md \
 		--exclude=HANDOFF.md \
+		--exclude=go_live.md \
 		--exclude=.phpunit.result.cache \
 		--exclude=js/main.css \
 		-C . .
+	@tar -xf build/.stage.tar -C build/$(APP_ID)
+	@rm build/.stage.tar
+	@tar -czf build/$(APP_ID).tar.gz -C build $(APP_ID)
 	@echo "wrote build/$(APP_ID).tar.gz"
 
 clean:

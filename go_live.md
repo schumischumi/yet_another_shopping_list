@@ -24,6 +24,11 @@ what still needs to happen before (and for) the App Store submission.
 - [x] App ID `yet_another_shopping_list` is valid (lowercase + underscores, ≤ 32 chars).
 - [x] `category` = `tools` (valid store category).
 - [x] Dependencies declared (PHP ≥ 8.1; Nextcloud 33–35).
+- [x] `make appstore` wraps everything in a top-level `yet_another_shopping_list/`
+      folder (store requirement), dev artifacts excluded.
+- [x] Archive includes the built assets (`js/main.js`, `css/main.css`, `l10n/de.js`).
+- [x] `info.xml` `<description>` updated for the automatic Notes category-folder
+      sync (no more manual-export wording).
 
 ## To do — naming & metadata (repo)
 
@@ -32,25 +37,11 @@ what still needs to happen before (and for) the App Store submission.
       Constraint from the store rules: the name **must not contain "Nextcloud"**.
       Current name "Yet Another Shopping List" is a placeholder — pick something
       clearer/branded (and check it isn't taken on the store).
-- [ ] Update the `info.xml` `<description>` — it still describes the old manual
-      "Export to Notes folder" flow. Reflect the new behaviour: automatic write into a
-      Notes **category** folder + two-way checkbox sync, no manual buttons. This is the
-      store's user-facing text, so keep it accurate and appealing.
 - [ ] `max-version` — the rules require compatibility with the **latest Nextcloud release + 1**.
       NC 35 is the latest stable, 36 upcoming. Verify/bump `max-version` at release time.
 - [ ] Confirm the copyright holder name + year to use in license/source headers
       (implied: Sebastian Schumacher, 2026).
 - [ ] (optional, Nextcloud convention) add SPDX/copyright headers to the PHP/JS source files.
-
-## To do — packaging (App Store archive)
-
-- [ ] The store requires the release archive to contain **exactly one top-level folder**
-      named after the app ID (`yet_another_shopping_list/`) with `appinfo/info.xml` inside.
-      The current `make appstore` puts files at the archive **root** (`./js/...`), which
-      would be rejected. Add/adjust a packaging target that wraps everything in a
-      `yet_another_shopping_list/` folder.
-- [ ] The archive must include the **built** assets (`js/main.js`, `css/main.css`,
-      `l10n/de.js`) — the store does not build for you. (Already produced by `make build`.)
 
 ## To do — code signing & submission (you; needs your key + GitHub identity)
 
