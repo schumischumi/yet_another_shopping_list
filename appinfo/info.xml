@@ -16,7 +16,7 @@ Shopping lists with reusable ingredient groups.
 Data is stored as plain JSON in a normal folder (default: `/Einkaufsliste`), so it is synced, backed up and shareable like any other Nextcloud data.
 	]]></description>
 	<version>1.0.0</version>
-	<licence>agpl</licence>
+	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/schumischumi">schumischumi</author>
 	<namespace>YetAnotherShoppingList</namespace>
 	<category>tools</category>
