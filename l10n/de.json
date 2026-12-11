@@ -47,6 +47,8 @@
 		"No groups yet — create one or import from Cookbook.": "Noch keine Gruppen — erstelle eine oder importiere aus Cookbook.",
 		"Loading recipes…": "Rezepte werden geladen…",
 		"No recipes found in the Cookbook folder.": "Keine Rezepte im Cookbook-Ordner gefunden.",
+		"Search recipes…": "Rezepte suchen…",
+		"No recipes match your search.": "Keine Treffer.",
 		"Close": "Schließen",
 		"Data folder (empty = localized default, e.g. /Einkaufsliste)": "Datenordner (leer = lokalisierter Standard, z. B. /Einkaufsliste)",
 		"Cookbook recipe folder (override; empty = auto-detect)": "Cookbook-Rezeptordner (Override; leer = Auto-Erkennung)",
