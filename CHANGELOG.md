@@ -11,6 +11,15 @@ pre-releases).
 
 ## [Unreleased]
 
+### Added
+- `docs/ARCHITECTURE.md` — internal documentation: layering, data model and JSON
+  schemas, all API endpoints, dependencies, and how the app interacts with the
+  Nextcloud filesystem and the Notes/Cookbook apps (folder resolution chains,
+  markdown round-trip, stale-file guard).
+
+### Removed
+- `HANDOFF.md`, `HANDOVER.md`, `notes_app.png` — stale planning/session artifacts.
+
 ## 1.0.0 – 2026-12-11
 
 ### Added

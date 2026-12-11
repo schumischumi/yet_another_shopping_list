@@ -94,6 +94,11 @@ Unit tests cover: markdown generation, round-trip parsing/sync, Cookbook parsing
 
 Nextcloud Tasks (VTODO) export, CSV export, live-linked groups, multi-user concurrent editing, App Store publishing. See `PLAN.md`.
 
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the app works internally: layering, data model, all API endpoints, dependencies, and how it interacts with the Nextcloud filesystem and the Notes/Cookbook apps.
+- `PLAN.md` — original design decisions (D1–D7); `CHANGELOG.md` — version history; `go_live.md` — App Store checklist.
+
 ## Licence
 
 AGPL-3.0-or-later
