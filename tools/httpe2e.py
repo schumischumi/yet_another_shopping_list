@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP-level E2E for the Yet Another Shopping List API.
+"""HTTP-level E2E for the Shop by Recipe API.
 
 Runs against a live Nextcloud dev container (default http://localhost:8080,
 admin/admin). Unit tests only cover the service layer — this script exercises

@@ -1,4 +1,4 @@
-# Yet Another Shopping List (Nextcloud app)
+# Shop by Recipe (Nextcloud app)
 
 Shopping lists with reusable ingredient groups, for [Nextcloud](https://nextcloud.com).
 

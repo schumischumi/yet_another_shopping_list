@@ -1,6 +1,6 @@
 # Architecture & Internal Documentation
 
-**App:** Yet Another Shopping List (`yet_another_shopping_list`)
+**App:** Shop by Recipe (`yet_another_shopping_list`)
 **Type:** Nextcloud app — PHP backend + Vue 3 frontend, no external services.
 **Runtime targets:** Nextcloud 33–36, PHP ≥ 8.1.
 **Licence:** AGPL-3.0-or-later.

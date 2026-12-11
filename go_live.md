@@ -1,6 +1,6 @@
 # Go-live checklist — Nextcloud App Store
 
-Getting **Yet Another Shopping List** listed on [apps.nextcloud.com](https://apps.nextcloud.com).
+Getting **Shop by Recipe** listed on [apps.nextcloud.com](https://apps.nextcloud.com).
 
 Status: v1.0.0 prepared, repo public, tests green. This file lists what is done and
 what still needs to happen before (and for) the App Store submission.
@@ -34,14 +34,8 @@ what still needs to happen before (and for) the App Store submission.
 - [x] Copyright confirmed: Sebastian Schumacher, 2026.
 - [x] SPDX/copyright headers added to all PHP/JS source files
       (`lib/`, `appinfo/`, `templates/`, `src/`).
-
-## To do — naming & metadata (repo)
-
-- [ ] **Find a better name.** Change the `<name>` in `appinfo/info.xml` (the technical
-      **app ID stays** `yet_another_shopping_list` — only the display name changes).
-      Constraint from the store rules: the name **must not contain "Nextcloud"**.
-      Current name "Yet Another Shopping List" is a placeholder — pick something
-      clearer/branded (and check it isn't taken on the store).
+- [x] Display name changed to **Shop by Recipe** (app ID stays `yet_another_shopping_list`);
+      GitHub repo renamed `yet_another_shopping_list` → `shop_by_recipe` (old URL redirects).
 
 ## To do — code signing & submission (you; needs your key + GitHub identity)
 

@@ -2,7 +2,7 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>yet_another_shopping_list</id>
-	<name>Yet Another Shopping List</name>
+	<name>Shop by Recipe</name>
 	<summary>Shopping lists with reusable ingredient groups</summary>
 	<description><![CDATA[
 Shopping lists with reusable ingredient groups — kept in sync with the Nextcloud Notes app automatically.
@@ -20,9 +20,9 @@ Data is stored as plain JSON in a normal folder (default: `/Einkaufsliste`), so 
 	<author homepage="https://github.com/schumischumi">schumischumi</author>
 	<namespace>YetAnotherShoppingList</namespace>
 	<category>tools</category>
-	<website>https://github.com/schumischumi/yet_another_shopping_list</website>
-	<bugs>https://github.com/schumischumi/yet_another_shopping_list/issues</bugs>
-	<repository>https://github.com/schumischumi/yet_another_shopping_list</repository>
+	<website>https://github.com/schumischumi/shop_by_recipe</website>
+	<bugs>https://github.com/schumischumi/shop_by_recipe/issues</bugs>
+	<repository>https://github.com/schumischumi/shop_by_recipe</repository>
 	<dependencies>
 		<php min-version="8.1" />
 		<nextcloud min-version="33" max-version="36" />
