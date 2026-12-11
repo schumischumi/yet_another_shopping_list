@@ -176,28 +176,53 @@ class FolderResolutionService {
 	 *
 	 * Race-safe: the frontend fires several API requests at once (e.g.
 	 * /api/groups and /api/lists on mount), which can all try to create the
-	 * same folder concurrently. The loser of that race gets a
-	 * LockedException from the Files layer — wait for the winner instead of
-	 * failing the request.
+	 * same folder concurrently. Two concurrent shared locks make each
+	 * request's exclusive lock transition fail (the other holds a shared
+	 * lock), so a plain retry livelocks. Serialize creation with a local
+	 * mutex instead: the winner creates the folder, losers just find it.
 	 */
 	public function ensureFolder(Folder $root, string $path): Folder {
 		$path = trim($path, '/');
 		if ($path === '') {
 			return $root;
 		}
-		try {
-			return $root->getOrCreateFolder($path);
-		} catch (LockedException $e) {
-			for ($i = 0; $i < 20; $i++) {
-				usleep(150000);
-				if ($root->nodeExists($path)) {
-					$node = $root->get($path);
-					if ($node instanceof Folder) {
+		$existing = $this->existingFolder($root, $path);
+		if ($existing !== null) {
+			return $existing;
+		}
+		return $this->withCreationLock($this->getUserId() . '|' . $path, function () use ($root, $path): Folder {
+			try {
+				return $root->getOrCreateFolder($path);
+			} catch (LockedException $e) {
+				// Contended anyway (e.g. a stale lock row): the folder may
+				// still appear via another worker — give it a moment.
+				for ($i = 0; $i < 10; $i++) {
+					usleep(150000);
+					$node = $this->existingFolder($root, $path);
+					if ($node !== null) {
 						return $node;
 					}
 				}
+				throw $e;
 			}
-			throw $e;
+		});
+	}
+
+	/**
+	 * Run $fn while holding an exclusive local mutex (single-node installs;
+	 * flock is released automatically if the process dies).
+	 */
+	private function withCreationLock(string $key, callable $fn) {
+		$file = @fopen(sys_get_temp_dir() . '/yasl-folder-' . md5($key) . '.lock', 'c');
+		if ($file === false) {
+			return $fn();
+		}
+		try {
+			flock($file, LOCK_EX);
+			return $fn();
+		} finally {
+			flock($file, LOCK_UN);
+			fclose($file);
 		}
 	}
 }
