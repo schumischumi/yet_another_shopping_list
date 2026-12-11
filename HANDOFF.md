@@ -73,9 +73,20 @@ Verified in the browser on :8080 (light, lang=de): measured column geometry, lis
 independent scrolling, settings modal, splitter drag (250→310px), new-list creation, German strings.
 `make test` 47/422 green; `make testhttp` 29 green. Drag-reorder still needs a human (trusted events).
 
+Visual-parity pass (same session): compared a **live light-theme screenshot of the Notes app**
+(same viewport) against ours and matched it: plain group rows (no bordered cards), transparent
+item rows with a bare muted ✕ (the 📋 emoji is gone), muted neutral badges, ghost/outlined
+secondary buttons, single-line toolbar buttons (`white-space: nowrap`), solid subtle
+“Basierend auf” border, and a centered splitter handle.
+
 **Gotchas:** the app page URL is `/apps/yet_another_shopping_list/page/main` (frontpage route);
 `/apps/yet_another_shopping_list` alone 404s. Fresh installs show the first-run wizard — dismiss with
 `DELETE /apps/firstrunwizard/wizard` (requesttoken header).
+- **Cache-bust must run on the app page** — its `main.js`/`main.css` links only exist there;
+  fetching them from another page silently reloads nothing and the screenshot shows the old bundle.
+- **The Notes editor locks the note it has open** (`oc_files_lock`, `ttl=0` — no expiry). An open
+  Notes editor in a browser session makes `POST /lists/{id}/export` fail with 500 ("…is locked").
+  Clear with `DELETE FROM oc_files_lock` in `/var/www/html/data/nextcloud.db` (dev instance only).
 
 ## Bugs found & fixed this session (2026-12-09, second pass)
 

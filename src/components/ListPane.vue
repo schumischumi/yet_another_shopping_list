@@ -33,8 +33,7 @@
           <input type="checkbox" :checked="item.checked" @change="toggleItem(item)" />
           <input class="qty" v-model="item.qty" @change="saveItems" />
           <input class="name" v-model="item.name" @change="saveItems" />
-          <span v-if="item.fromGroup" class="badge" :title="t('yet_another_shopping_list', 'From group')">📋</span>
-          <button class="btn tiny" @click="removeItem(item)">✕</button>
+          <button class="btn tiny delete" :title="t('yet_another_shopping_list', 'Delete')" @click="removeItem(item)">✕</button>
         </li>
       </ul>
 
@@ -232,7 +231,7 @@ export default {
 
 <style scoped>
 .list-pane {
-  padding: 16px;
+  padding: 20px 24px;
 }
 .list-actions {
   display: flex;
@@ -244,24 +243,33 @@ export default {
 .btn {
   padding: 8px 14px;
   border-radius: var(--border-radius-large, 8px);
-  border: 1px solid var(--color-border-dark, #ccc);
-  background: var(--color-background-hover, #f5f5f5);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
+  background: transparent;
   color: var(--color-main-text);
   cursor: pointer;
 }
+.btn:hover { background: var(--color-background-hover, rgba(0, 0, 0, 0.05)); }
 .btn.danger { color: var(--color-error-text, #e02424); }
 .btn.tiny { padding: 2px 8px; }
 .items { list-style: none; padding: 0; margin: 0 0 12px; }
+/* Notes-style: clean transparent rows, background only on hover. */
 .item {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: var(--border-radius-large, 8px);
-  background: var(--color-background-hover, #fafafa);
-  margin-bottom: 4px;
+  background: transparent;
   cursor: grab;
 }
+.item:hover { background: var(--color-background-hover, rgba(0, 0, 0, 0.05)); }
+/* The per-row delete is a bare muted icon, not a bordered button. */
+.item .btn.delete {
+  border: none;
+  background: transparent;
+  color: var(--color-text-lighter);
+}
+.item .btn.delete:hover { color: var(--color-error-text, #e02424); }
 .item.checked .name { text-decoration: line-through; opacity: 0.6; }
 .item .qty { width: 110px; }
 .item .name { flex: 1; }

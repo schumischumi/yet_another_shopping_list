@@ -37,10 +37,10 @@ export default {
 
 <style scoped>
 .built-from {
-  border: 1px dashed var(--color-border-dark, #ccc);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
   border-radius: var(--border-radius-large, 8px);
   padding: 8px 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .built-from h3 { margin: 0 0 8px; font-size: 1em; }
 .built-from ul { list-style: none; margin: 0; padding: 0; }
@@ -54,8 +54,8 @@ export default {
 .btn {
   padding: 4px 10px;
   border-radius: var(--border-radius-large, 8px);
-  border: 1px solid var(--color-border-dark, #ccc);
-  background: var(--color-background-hover, #f5f5f5);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
+  background: transparent;
   color: var(--color-main-text);
   cursor: pointer;
 }

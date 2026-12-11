@@ -1,7 +1,7 @@
 <template>
   <div class="group-library">
     <div class="toolbar">
-      <button class="btn primary" @click="startCreate">{{ t('yet_another_shopping_list', 'New group') }}</button>
+      <button class="btn primary" @click="startCreate">＋ {{ t('yet_another_shopping_list', 'New group') }}</button>
       <button class="btn" @click="openRecipePicker">
         {{ t('yet_another_shopping_list', 'Import from Cookbook') }}
       </button>
@@ -170,15 +170,16 @@ export default {
   gap: 8px;
   margin-bottom: 12px;
 }
-.toolbar .btn { width: 100%; }
+.toolbar .btn { width: 100%; white-space: nowrap; }
 .btn {
   padding: 8px 14px;
   border-radius: var(--border-radius-large, 8px);
-  border: 1px solid var(--color-border-dark, #ccc);
-  background: var(--color-background-hover, #f5f5f5);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
+  background: transparent;
   color: var(--color-main-text);
   cursor: pointer;
 }
+.btn:hover { background: var(--color-background-hover, rgba(0, 0, 0, 0.05)); }
 .btn.primary {
   background: var(--color-primary-element);
   border-color: transparent;
@@ -193,18 +194,20 @@ export default {
   min-height: 0;
   overflow-y: auto;
 }
-.groups { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.groups { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+/* Notes-style: plain rows, no cards — background only on hover. */
 .group {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: flex-start;
-  padding: 12px;
-  border: 1px solid var(--color-border-dark, #ccc);
+  padding: 10px 12px;
+  border: none;
   border-radius: var(--border-radius-large, 8px);
-  background: var(--color-main-background);
+  background: transparent;
   cursor: grab;
 }
+.group:hover { background: var(--color-background-hover, rgba(0, 0, 0, 0.05)); }
 .grip { color: var(--color-text-lighter); cursor: grab; }
 .group-info { flex: 1 1 120px; min-width: 0; }
 .count { color: var(--color-text-lighter); font-size: 0.85em; margin-left: 8px; }

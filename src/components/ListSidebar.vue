@@ -158,10 +158,9 @@ export default {
   font-size: 0.8em;
   padding: 2px 8px;
   border-radius: 10px;
-  background: var(--color-primary-element-light, rgba(0, 103, 158, 0.12));
-  /* Not --color-primary-element-text: that is white (button-on-primary) and
-     would be invisible on the light badge background. */
-  color: var(--color-primary-element, #0057a8);
+  /* Muted neutral pill like the Notes app — not a saturated primary chip. */
+  background: var(--color-background-hover, rgba(0, 0, 0, 0.05));
+  color: var(--color-text-lighter);
 }
 .list-row .delete {
   display: none;

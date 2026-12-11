@@ -206,11 +206,26 @@ export default {
   width: 1px;
   background: var(--color-border, rgba(0, 0, 0, 0.1));
 }
+/* Small centered handle, like the Notes splitter. */
+.splitter::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--color-border-dark, #ccc);
+}
 .splitter:hover::after,
 .splitter:active::after {
   background: var(--color-primary-element);
   width: 2px;
   left: 2.5px;
+}
+.splitter:hover::before {
+  background: var(--color-primary-element);
 }
 
 /* Settings modal — keeps the three columns intact behind the backdrop. */

@@ -56,6 +56,16 @@ so the PHP side is unaffected.
   `firstrunwizard` rows from `oc_preferences` (didn't stick on its own).
 - Drag-reorder still needs a human with trusted gestures (SortableJS); wiring unchanged.
 
+## Visual-parity pass (after first feedback)
+Compared a **live light-theme Notes screenshot** (same 1280×720 viewport) against ours and fixed the
+mismatches: bordered group cards → plain Notes-style rows; gray pill item rows → transparent rows
+with bare muted ✕ (📋 emoji removed); saturated blue badges → muted neutral pills; heavy gray
+buttons → ghost/outlined secondary; wrapped toolbar button → single line; dashed BuiltFrom box →
+subtle solid border; splitter gained a centered handle.
+
+Also: `make testhttp` failed once with 500 on export — the **Notes editor in a browser session locks
+the open note** (`oc_files_lock`, ttl=0). Cleared with `DELETE FROM oc_files_lock`; suite green again.
+
 ## Remaining / optional
 - Visual sign-off by the user (they are the judge) — expect one round of tweaks.
 - Dark-theme screenshot not captured (headless resolves light; CSS is variable-only so it should hold).
