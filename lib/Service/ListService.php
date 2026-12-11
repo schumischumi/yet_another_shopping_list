@@ -20,12 +20,42 @@ class ListService {
 	public function __construct(
 		private JsonStorage $storage,
 		private GroupService $groups,
+		private ExportService $export,
+		private SyncService $sync,
 	) {
 	}
 
-	/** @return array<int, array> */
+	/**
+	 * @return array<int, array> All lists, with checkbox changes made in the
+	 * Notes file folded back in — the round-trip sync runs automatically on load.
+	 */
 	public function getAll(): array {
-		return $this->storage->loadLists();
+		$lists = $this->storage->loadLists();
+		foreach ($lists as $index => $list) {
+			try {
+				$lists[$index] = $this->sync->sync((string)$list['id'])['list'];
+			} catch (\Throwable $e) {
+				// Notes folder unreadable etc. — serve the stored list.
+			}
+		}
+		return $lists;
+	}
+
+	/**
+	 * Save the list and keep its markdown file in the Notes app up to date.
+	 * Export failures (e.g. the note is open and locked in the Notes editor)
+	 * must not break list editing — SyncService re-writes a stale file on the
+	 * next load once the lock is gone.
+	 */
+	private function persist(array $list): array {
+		$this->storage->saveList($list);
+		try {
+			$this->export->write($list);
+		} catch (\Throwable $e) {
+			// Swallowed on purpose: the file catches up via the stale-file
+			// guard in SyncService on the next load.
+		}
+		return $list;
 	}
 
 	public function get(string $listId): array {
@@ -48,12 +78,20 @@ class ListService {
 			'groupHistory' => [],
 			'items' => [],
 		];
-		$this->storage->saveList($list);
-		return $list;
+		return $this->persist($list);
 	}
 
 	public function delete(string $listId): bool {
-		return $this->storage->deleteList($listId);
+		$list = $this->storage->loadList($listId);
+		$deleted = $this->storage->deleteList($listId);
+		if ($deleted && $list !== null) {
+			try {
+				$this->export->deleteFile($list);
+			} catch (\Throwable $e) {
+				// Best-effort: the list is gone; a leftover note file is harmless.
+			}
+		}
+		return $deleted;
 	}
 
 	/** Full replacement of the item set (inline edits + reorder from the UI). */
@@ -78,8 +116,7 @@ class ListService {
 			];
 		}
 		$list['items'] = $normalized;
-		$this->storage->saveList($list);
-		return $list;
+		return $this->persist($list);
 	}
 
 	/**
@@ -105,8 +142,7 @@ class ListService {
 			'order' => count($items),
 		];
 		$list['items'] = $items;
-		$this->storage->saveList($list);
-		return $list;
+		return $this->persist($list);
 	}
 
 	public function deleteItem(string $listId, string $itemId): array {
@@ -120,22 +156,7 @@ class ListService {
 			$item['order'] = $order;
 		}
 		$list['items'] = $items;
-		$this->storage->saveList($list);
-		return $list;
-	}
-
-	public function clearChecked(string $listId): array {
-		$list = $this->get($listId);
-		$items = array_values(array_filter(
-			$list['items'] ?? [],
-			static fn (array $i) => empty($i['checked'])
-		));
-		foreach ($items as $order => &$item) {
-			$item['order'] = $order;
-		}
-		$list['items'] = $items;
-		$this->storage->saveList($list);
-		return $list;
+		return $this->persist($list);
 	}
 
 	/** @param array<int, string> $ids */
@@ -159,8 +180,7 @@ class ListService {
 			$item['order'] = $order;
 		}
 		$list['items'] = $ordered;
-		$this->storage->saveList($list);
-		return $list;
+		return $this->persist($list);
 	}
 
 	/**
@@ -171,8 +191,7 @@ class ListService {
 		$list = $this->get($listId);
 		$group = $this->groups->get($groupId); // throws if unknown
 		$updated = self::applyGroupToList($list, $group);
-		$this->storage->saveList($updated);
-		return $updated;
+		return $this->persist($updated);
 	}
 
 	/**
@@ -193,8 +212,7 @@ class ListService {
 		}
 		$group = $this->groups->get((string)$entry['groupId']); // throws if group was deleted
 		$updated = self::applyGroupToList($list, $group);
-		$this->storage->saveList($updated);
-		return $updated;
+		return $this->persist($updated);
 	}
 
 	/**

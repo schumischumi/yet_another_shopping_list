@@ -6,12 +6,10 @@ namespace OCA\YetAnotherShoppingList\Controller;
 
 use OCA\YetAnotherShoppingList\AppInfo\Application;
 use OCA\YetAnotherShoppingList\Service\CookbookService;
-use OCA\YetAnotherShoppingList\Service\ExportService;
 use OCA\YetAnotherShoppingList\Service\FolderResolutionService;
 use OCA\YetAnotherShoppingList\Service\GroupService;
 use OCA\YetAnotherShoppingList\Service\ListService;
 use OCA\YetAnotherShoppingList\Service\ServiceException;
-use OCA\YetAnotherShoppingList\Service\SyncService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -26,8 +24,6 @@ class ApiController extends Controller {
 		IRequest $request,
 		private GroupService $groups,
 		private ListService $lists,
-		private ExportService $export,
-		private SyncService $sync,
 		private CookbookService $cookbook,
 		private FolderResolutionService $folders,
 		private IConfig $config,
@@ -113,12 +109,6 @@ class ApiController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/clear-checked')]
-	public function clearChecked(string $id): JSONResponse {
-		return $this->guard(fn () => new JSONResponse($this->lists->clearChecked($id)));
-	}
-
-	#[NoAdminRequired]
 	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/reorder')]
 	public function reorderList(string $id, array $ids): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->reorder($id, $ids)));
@@ -134,18 +124,6 @@ class ApiController extends Controller {
 	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/re-add')]
 	public function reAddFromHistory(string $id, string $entryId): JSONResponse {
 		return $this->guard(fn () => new JSONResponse($this->lists->reAdd($id, $entryId)));
-	}
-
-	#[NoAdminRequired]
-	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/export')]
-	public function exportList(string $id, bool $groupHeadings = true, bool $uncheckedOnly = false): JSONResponse {
-		return $this->guard(fn () => new JSONResponse($this->export->export($id, $groupHeadings, $uncheckedOnly)));
-	}
-
-	#[NoAdminRequired]
-	#[Route(Route::TYPE_FRONTPAGE, 'POST', '/api/lists/{id}/sync')]
-	public function syncList(string $id): JSONResponse {
-		return $this->guard(fn () => new JSONResponse($this->sync->sync($id)));
 	}
 
 	// ---------------------------------------------------------------- cookbook
@@ -183,6 +161,7 @@ class ApiController extends Controller {
 		}
 		try {
 			$resolved['notesFolder'] = $this->folders->getNotesFolder()->getPath();
+			$resolved['notesExportFolder'] = $this->folders->getNotesExportFolder()->getPath();
 			$resolved['notesSuffix'] = $this->folders->getNotesSuffix();
 		} catch (\Throwable $e) {
 			$resolved['notesFolder'] = null;
@@ -192,6 +171,7 @@ class ApiController extends Controller {
 			'dataFolder' => $this->config->getAppValue($app, 'dataFolder', ''),
 			'cookbookFolder' => $this->config->getAppValue($app, 'cookbookFolder', ''),
 			'notesFolder' => $this->config->getAppValue($app, 'notesFolder', ''),
+			'notesCategory' => $this->folders->getNotesCategory(),
 			'exportGroupHeadings' => $this->config->getAppValue($app, 'exportGroupHeadings', '1') === '1',
 			'exportUncheckedOnly' => $this->config->getAppValue($app, 'exportUncheckedOnly', '0') === '1',
 			'resolved' => $resolved,
@@ -204,6 +184,7 @@ class ApiController extends Controller {
 		string $dataFolder = '',
 		string $cookbookFolder = '',
 		string $notesFolder = '',
+		?string $notesCategory = null,
 		?bool $exportGroupHeadings = null,
 		?bool $exportUncheckedOnly = null,
 	): JSONResponse {
@@ -211,6 +192,9 @@ class ApiController extends Controller {
 		$this->config->setAppValue($app, 'dataFolder', $dataFolder);
 		$this->config->setAppValue($app, 'cookbookFolder', $cookbookFolder);
 		$this->config->setAppValue($app, 'notesFolder', $notesFolder);
+		if ($notesCategory !== null) {
+			$this->config->setAppValue($app, 'notesCategory', $notesCategory);
+		}
 		if ($exportGroupHeadings !== null) {
 			$this->config->setAppValue($app, 'exportGroupHeadings', $exportGroupHeadings ? '1' : '0');
 		}

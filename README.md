@@ -4,7 +4,7 @@ Shopping lists with reusable ingredient groups, for [Nextcloud](https://nextclou
 
 - Create reusable **groups** of items (e.g. the ingredient list for an apple pie).
 - **Drag a group onto a shopping list** — items are copied as an editable snapshot; the group template is never modified. On touch devices use the **"+ Add to list"** button on a group card (HTML5 drag & drop is unreliable on touch).
-- **Export to markdown** with `- [ ]` checkboxes into your Notes folder; ticking checkboxes in Nextcloud Notes syncs back into the app (round-trip).
+- **Keeps a markdown file in sync with the Notes app** automatically: each list is written as `- [ ]`-checkbox markdown into a **Notes category folder** (default `/Notizen/Einkaufsliste`, configurable in Settings), and ticking checkboxes in Nextcloud Notes syncs back into the app on the next load (round-trip) — no manual export or sync step.
 - **Import ingredient lists from Nextcloud Cookbook** (recipe picker). The app uses the Cookbook app's *own* configured recipe folder — e.g. `/Rezepte` for a German user. No hardcoded English paths anywhere: Cookbook, Notes and the app's own data folder are all discovered at runtime from their configs, with localized defaults (`/Einkaufsliste`, `/Rezepte`, `/Notizen`).
 - Every list remembers the groups it was built from: a **"Built from"** panel with name snapshots, timestamps and one-click **re-add** (appends the group's current items as a fresh copy).
 
@@ -21,11 +21,11 @@ Data lives in plain JSON files inside a normal Nextcloud folder (default `/Einka
 
 ## Using it on the iPhone via Nextcloud
 
-The export is plain markdown with `- [ ]` checkboxes, written to the Notes app's folder with the Notes app's file suffix, so it appears natively in Notes.
+Each list is plain markdown with `- [ ]` checkboxes, written automatically into a category folder inside the Notes app (default `/Notizen/Einkaufsliste`) with the Notes app's file suffix, so it appears natively in Notes as its own folder.
 
 > **Caveat:** the native Nextcloud iOS app and the Notes iOS app *render* markdown checkboxes, but tapping them is unreliable (upstream issues: [notes-ios #8](https://github.com/nextcloud/notes-ios/issues/8), [notes-ios #212](https://github.com/nextcloud/notes-ios/issues/212), [ios #3877](https://github.com/nextcloud/ios/issues/3877)). The reliable ways to tick checkboxes:
 >
-> - **Nextcloud Notes in Safari** (web UI): tapping a checkbox toggles it in the markdown; then press **Sync checkboxes** in the app.
+> - **Nextcloud Notes in Safari** (web UI): tapping a checkbox toggles it in the markdown; the change is folded back into the app automatically the next time you load it.
 > - Any markdown app that syncs over WebDAV (e.g. Obsidian + Remotely Save).
 >
 > The file stays plain `- [ ]` markdown regardless, so no client is locked out.

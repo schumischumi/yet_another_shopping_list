@@ -17,6 +17,11 @@
       <input v-model="form.notesFolder" :placeholder="resolved.notesFolder || t('yet_another_shopping_list', 'auto-detect')" />
     </label>
 
+    <label>
+      {{ t('yet_another_shopping_list', 'Notes category (subfolder inside the Notes folder)') }}
+      <input v-model="form.notesCategory" :placeholder="resolved.notesExportFolder || t('yet_another_shopping_list', 'auto-detect')" />
+    </label>
+
     <label class="checkbox">
       <input type="checkbox" v-model="form.exportGroupHeadings" />
       {{ t('yet_another_shopping_list', 'Use group headings (## sections) in the export') }}
@@ -43,7 +48,7 @@
           </span>
         </dd>
         <dt>{{ t('yet_another_shopping_list', 'Notes export') }}</dt>
-        <dd>{{ resolved.notesFolder ? resolved.notesFolder + (resolved.notesSuffix || '.md') : '—' }}</dd>
+        <dd>{{ resolved.notesExportFolder || '—' }}</dd>
       </dl>
     </section>
   </form>
@@ -62,6 +67,7 @@ export default {
         dataFolder: '',
         cookbookFolder: '',
         notesFolder: '',
+        notesCategory: '',
         exportGroupHeadings: true,
         exportUncheckedOnly: false,
       },
@@ -80,6 +86,7 @@ export default {
         this.form.dataFolder = settings.dataFolder || ''
         this.form.cookbookFolder = settings.cookbookFolder || ''
         this.form.notesFolder = settings.notesFolder || ''
+        this.form.notesCategory = settings.notesCategory || ''
         this.form.exportGroupHeadings = !!settings.exportGroupHeadings
         this.form.exportUncheckedOnly = !!settings.exportUncheckedOnly
         this.resolved = settings.resolved || {}

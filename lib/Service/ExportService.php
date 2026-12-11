@@ -4,24 +4,26 @@ declare(strict_types=1);
 
 namespace OCA\YetAnotherShoppingList\Service;
 
-use OCA\YetAnotherShoppingList\Storage\JsonStorage;
+use OCA\YetAnotherShoppingList\AppInfo\Application;
 use OCP\Files\File;
+use OCP\IConfig;
 use OCP\IL10N;
 
 /**
  * Markdown export with `- [ ]` checkboxes + round-trip parsing (D3 / Section 6).
  *
- * - Stable filename per list ("Shopping - <name><suffix>"), overwritten on each
- *   export, using the Notes app's file suffix so the file appears natively in Notes.
+ * - Stable filename per list ("Shopping - <name><suffix>"), written into the
+ *   Notes app's category folder on every list change, using the Notes app's
+ *   file suffix so the file appears natively in Notes.
  * - `##` sections derived from `fromGroup` + `groupNameAtAdd` snapshot;
  *   ad-hoc items get their own section ("Other" / localized).
  */
 class ExportService {
 
 	public function __construct(
-		private JsonStorage $storage,
 		private FolderResolutionService $folders,
 		private IL10N $l10n,
+		private IConfig $config,
 	) {
 	}
 
@@ -30,36 +32,56 @@ class ExportService {
 	}
 
 	/**
-	 * Write (or overwrite) the list's markdown file in the Notes folder.
+	 * Write (or overwrite) the list's markdown file in the Notes export folder
+	 * (Notes folder + category subfolder). Skips the write when the file
+	 * already carries exactly this content.
 	 *
 	 * @return array{filename: string, path: string}
 	 */
-	public function export(string $listId, bool $groupHeadings = true, bool $uncheckedOnly = false): array {
-		$list = $this->storage->loadList($listId);
-		if ($list === null) {
-			throw new ServiceException('List not found: ' . $listId);
-		}
-
-		$folder = $this->folders->getNotesFolder();
+	public function write(array $list): array {
+		$folder = $this->folders->getNotesExportFolder();
 		$filename = $this->exportFilename($list);
 		$markdown = self::generateMarkdown(
 			(string)$list['name'],
 			$list,
-			$groupHeadings,
-			$uncheckedOnly,
+			$this->exportGroupHeadings(),
+			$this->exportUncheckedOnly(),
 			$this->l10n->t('Other')
 		);
 
 		if ($folder->nodeExists($filename)) {
 			$node = $folder->get($filename);
 			if ($node instanceof File) {
-				$node->putContent($markdown);
+				if ($node->getContent() !== $markdown) {
+					$node->putContent($markdown);
+				}
+				return ['filename' => $filename, 'path' => $folder->getPath()];
 			}
-		} else {
-			$folder->newFile($filename, $markdown);
 		}
 
+		$folder->newFile($filename, $markdown);
 		return ['filename' => $filename, 'path' => $folder->getPath()];
+	}
+
+	/**
+	 * Remove the list's markdown file (called when the list is deleted).
+	 */
+	public function deleteFile(array $list): bool {
+		$folder = $this->folders->getNotesExportFolder();
+		$filename = $this->exportFilename($list);
+		if (!$folder->nodeExists($filename)) {
+			return false;
+		}
+		$folder->get($filename)->delete();
+		return true;
+	}
+
+	private function exportGroupHeadings(): bool {
+		return $this->config->getAppValue(Application::APP_NAME, 'exportGroupHeadings', '1') === '1';
+	}
+
+	private function exportUncheckedOnly(): bool {
+		return $this->config->getAppValue(Application::APP_NAME, 'exportUncheckedOnly', '0') === '1';
 	}
 
 	/**

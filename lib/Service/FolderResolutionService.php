@@ -133,6 +133,25 @@ class FolderResolutionService {
 	}
 
 	/**
+	 * Category (subfolder) inside the Notes folder where the list markdown files
+	 * live, so shopping lists show up as their own folder in the Notes app.
+	 * Empty app value -> localized default t('Shopping list') (German:
+	 * /Notizen/Einkaufsliste).
+	 */
+	public function getNotesCategory(): string {
+		$category = trim($this->config->getAppValue(Application::APP_NAME, 'notesCategory', ''));
+		return $category !== '' ? $category : $this->l10n->t('Shopping list');
+	}
+
+	/**
+	 * Folder the list markdown files are written to: the Notes folder plus the
+	 * category subfolder. Created on first access.
+	 */
+	public function getNotesExportFolder(): Folder {
+		return $this->ensureFolder($this->getNotesFolder(), $this->getNotesCategory());
+	}
+
+	/**
 	 * File suffix for exported notes, replicating Notes' fileSuffix/customSuffix/noteMode
 	 * handling (default '.md').
 	 */

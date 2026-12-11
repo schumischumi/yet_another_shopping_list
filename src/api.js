@@ -23,16 +23,9 @@ export const deleteList = (id) => unwrap(api.delete(`/lists/${encodeURIComponent
 export const updateListItems = (id, items) => unwrap(api.put(`/lists/${encodeURIComponent(id)}/items`, { items }))
 export const addListItem = (id, item) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/items`, item))
 export const deleteListItem = (id, itemId) => unwrap(api.delete(`/lists/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`))
-export const clearChecked = (id) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/clear-checked`))
 export const reorderList = (id, ids) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/reorder`, { ids }))
 export const addGroupToList = (id, groupId) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/add-group`, { groupId }))
 export const reAddFromHistory = (id, entryId) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/re-add`, { entryId }))
-export const exportList = (id, options = {}) =>
-  unwrap(api.post(`/lists/${encodeURIComponent(id)}/export`, {
-    groupHeadings: options.groupHeadings !== false,
-    uncheckedOnly: !!options.uncheckedOnly,
-  }))
-export const syncList = (id) => unwrap(api.post(`/lists/${encodeURIComponent(id)}/sync`))
 
 // Cookbook
 export const getCookbookRecipes = () => unwrap(api.get('/cookbook/recipes')).then((d) => d.recipes)

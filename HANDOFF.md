@@ -14,6 +14,43 @@ optional polish only.
 
 ---
 
+## 2026-12-11 — Automatic Notes round-trip (no manual export/sync)
+
+The app now **writes each list's markdown file directly into the Notes app** and keeps it in sync
+automatically, so the three manual buttons (**In Notes exportieren**, **Ankreuzungen syncen**,
+**Erledigte entfernen**) were removed from the UI and their API endpoints deleted.
+
+- **Category folder:** list files live in a subfolder inside the Notes folder — default
+  `/Notizen/Einkaufsliste` (`FolderResolutionService::getNotesExportFolder()` +
+  `getNotesCategory()`), configurable via the new **Notes category** setting
+  (`notesCategory` app value; empty = localized `t('Shopping list')`). Files keep the Notes
+  file suffix, so they appear natively in Notes as their own folder.
+- **Auto-export:** every list mutation goes through `ListService::persist()`, which saves the JSON
+  and writes/overwrites the markdown file (`ExportService::write()`, skips the write when the
+  content is unchanged). Export failures (e.g. the note is open and locked in the Notes editor)
+  are swallowed so list editing never breaks.
+- **Auto-sync:** `ListService::getAll()` folds checkbox changes made in the file back into each
+  list on load (`SyncService::sync()`), so ticking in Notes is reflected the next time the app is
+  loaded. `SyncService` only saves when the merged list actually differs.
+- **Stale-file guard:** if the list JSON is newer than the markdown file (the last export failed),
+  the file is re-written instead of folded back, so a stale file never undoes recent app changes
+  (`SyncService::sync()` compares `getMtime()`; `JsonStorage::listFileOrNull()`).
+- **Legacy migration:** files exported by older versions straight into the Notes root are moved
+  into the category folder once on load (`SyncService::migrateLegacyFile()`), preserving checkbox
+  history.
+- **List delete** removes the list's markdown file (`ExportService::deleteFile()`).
+- **Settings:** added a **Notes category** field; the resolved folder now shows the category folder.
+
+**Verified:** `make test` **51 tests / 427 assertions green** (new `NotesFileTest` covers
+auto-export, auto-sync fold-back, legacy migration and delete-removes-file; the old
+`clearChecked` unit test was removed). `make testhttp` **all checks pass** — the E2E now asserts the
+markdown file exists in the category folder, that file edits fold back into the list on load, and
+that deleting the list removes the file. Browser-checked on :8080 (lang=de): the three buttons are
+gone, the settings modal shows the Notes-category field, and a pre-existing `/Notizen/Shopping -
+Backenderei.md` was migrated into `/Notizen/Einkaufsliste/` on load.
+
+---
+
 ## What works (verified this session)
 
 **Browser (admin lang=de, container `yasl-nc`):**

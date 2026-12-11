@@ -9,12 +9,16 @@ use OCP\Files\NotFoundException;
 
 class InMemoryFile implements File {
 
+	private int $mtime;
+
 	public function __construct(
 		private string $name,
 		private string $path,
 		private InMemoryFolder $parent,
 		private string $content = '',
+		?int $mtime = null,
 	) {
+		$this->mtime = $mtime ?? time();
 	}
 
 	public function getName(): string {
@@ -31,6 +35,11 @@ class InMemoryFile implements File {
 
 	public function putContent(string $content): void {
 		$this->content = $content;
+		$this->mtime = time();
+	}
+
+	public function getMtime(): int {
+		return $this->mtime;
 	}
 
 	public function delete(): void {

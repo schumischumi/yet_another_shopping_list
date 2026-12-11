@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use OCA\YetAnotherShoppingList\Service\ExportService;
 use OCA\YetAnotherShoppingList\Service\FolderResolutionService;
 use OCA\YetAnotherShoppingList\Service\GroupService;
 use OCA\YetAnotherShoppingList\Service\ListService;
+use OCA\YetAnotherShoppingList\Service\SyncService;
 use OCA\YetAnotherShoppingList\Storage\JsonStorage;
 use PHPUnit\Framework\TestCase;
 use Tests\Stub\InMemoryConfig;
@@ -35,7 +37,9 @@ class ListItemAddTest extends TestCase {
 		$folders = new FolderResolutionService($config, $l10n, $root, $session);
 		$this->storage = new JsonStorage($root, $folders);
 		$this->groups = new GroupService($this->storage);
-		$this->lists = new ListService($this->storage, $this->groups);
+		$export = new ExportService($folders, $l10n, $config);
+		$sync = new SyncService($this->storage, $folders, $export, $l10n);
+		$this->lists = new ListService($this->storage, $this->groups, $export, $sync);
 	}
 
 	public function testAddingItemKeepsCheckedAndProvenanceOfExistingItems(): void {

@@ -15,11 +15,8 @@
         @error="$emit('error', $event)"
       />
 
-      <div class="list-actions">
-        <button class="btn" @click="doExport">{{ t('yet_another_shopping_list', 'Export to Notes') }}</button>
-        <button class="btn" @click="doSync">{{ t('yet_another_shopping_list', 'Sync checkboxes') }}</button>
-        <button class="btn" @click="doClearChecked">{{ t('yet_another_shopping_list', 'Clear checked') }}</button>
-        <span v-if="message" class="message">{{ message }}</span>
+      <div v-if="message" class="list-actions">
+        <span class="message">{{ message }}</span>
       </div>
 
       <ul ref="itemList" class="items" @dragover.prevent>
@@ -59,8 +56,8 @@ import { t } from '@nextcloud/l10n'
 import Sortable from 'sortablejs'
 import BuiltFrom from './BuiltFrom.vue'
 import {
-  addGroupToList, addListItem, clearChecked, deleteListItem,
-  exportList, reAddFromHistory, reorderList, syncList, updateListItems,
+  addGroupToList, addListItem, deleteListItem,
+  reAddFromHistory, reorderList, updateListItems,
 } from '../api'
 
 export default {
@@ -70,7 +67,6 @@ export default {
     lists: { type: Array, default: () => [] },
     groups: { type: Array, default: () => [] },
     selectedId: { type: String, default: null },
-    settings: { type: Object, default: () => ({}) },
   },
   emits: ['refresh', 'error'],
   data() {
@@ -161,17 +157,6 @@ export default {
         this.$emit('error', this.errText(e))
       }
     },
-    async doClearChecked() {
-      if (!this.list) {
-        return
-      }
-      try {
-        await clearChecked(this.list.id)
-        this.$emit('refresh')
-      } catch (e) {
-        this.$emit('error', this.errText(e))
-      }
-    },
     async onDropGroup(event) {
       const groupId = event.dataTransfer.getData('text/x-group-id')
       if (!groupId || !this.list) {
@@ -192,34 +177,6 @@ export default {
       try {
         await reAddFromHistory(this.list.id, entryId)
         this.message = this.t('yet_another_shopping_list', 'Group re-added')
-        this.$emit('refresh')
-      } catch (e) {
-        this.$emit('error', this.errText(e))
-      }
-    },
-    async doExport() {
-      if (!this.list) {
-        return
-      }
-      try {
-        const result = await exportList(this.list.id, {
-          groupHeadings: this.settings.exportGroupHeadings !== false,
-          uncheckedOnly: !!this.settings.exportUncheckedOnly,
-        })
-        this.message = this.t('yet_another_shopping_list', 'Exported to {file}', { file: result.filename })
-      } catch (e) {
-        this.$emit('error', this.errText(e))
-      }
-    },
-    async doSync() {
-      if (!this.list) {
-        return
-      }
-      try {
-        const result = await syncList(this.list.id)
-        this.message = result.synced
-          ? this.t('yet_another_shopping_list', 'Checkboxes synced from {file}', { file: result.filename })
-          : this.t('yet_another_shopping_list', 'Nothing to sync — export the list first')
         this.$emit('refresh')
       } catch (e) {
         this.$emit('error', this.errText(e))

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\YetAnotherShoppingList\Service;
 
 use OCA\YetAnotherShoppingList\Storage\JsonStorage;
+use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\IL10N;
 
 /**
@@ -14,6 +16,11 @@ use OCP\IL10N;
  * - `- [x]` -> set `checked` on the matching item (matched by line text)
  * - lines newly added on the phone -> appended as unchecked ad-hoc items
  * - the file is the source of truth for `checked` (last-write-wins, single user)
+ *
+ * Runs automatically when lists are loaded (ListService::getAll) — no manual
+ * sync button. A stale file (the list was saved after the last successful
+ * export, e.g. behind a Notes editor lock) is re-written instead of folded
+ * back, so recent app-side changes are never undone.
  */
 class SyncService {
 
@@ -35,21 +42,63 @@ class SyncService {
 			throw new ServiceException('List not found: ' . $listId);
 		}
 
-		$folder = $this->folders->getNotesFolder();
+		$folder = $this->folders->getNotesExportFolder();
 		$filename = $this->export->exportFilename($list);
+		$this->migrateLegacyFile($folder, $filename);
 		if (!$folder->nodeExists($filename)) {
 			return ['list' => $list, 'synced' => false, 'filename' => $filename];
 		}
 
 		$node = $folder->get($filename);
-		if (!$node instanceof \OCP\Files\File) {
+		if (!$node instanceof File) {
+			return ['list' => $list, 'synced' => false, 'filename' => $filename];
+		}
+
+		// Stale-file guard: the list JSON is newer than the markdown file, so the
+		// last app-side change never made it into the file (e.g. the export hit a
+		// Notes editor lock). Re-write the file to catch it up; folding the stale
+		// file back in would undo that change.
+		$listFile = $this->storage->listFileOrNull($listId);
+		if ($listFile !== null && $node->getMtime() < $listFile->getMtime()) {
+			try {
+				$this->export->write($list);
+			} catch (\Throwable $e) {
+				// Still locked — the file catches up on a later load.
+			}
 			return ['list' => $list, 'synced' => false, 'filename' => $filename];
 		}
 
 		$sections = ExportService::parseMarkdown($node->getContent());
 		$updated = self::applySync($list, $sections, $this->l10n->t('Other'));
-		$this->storage->saveList($updated);
+		if (json_encode($updated) !== json_encode($list)) {
+			$this->storage->saveList($updated);
+		}
 		return ['list' => $updated, 'synced' => true, 'filename' => $filename];
+	}
+
+	/**
+	 * Upgrade path: earlier versions exported straight into the Notes folder.
+	 * Move such a legacy file into the category folder once (best effort), so
+	 * checkbox history made there is not lost.
+	 */
+	private function migrateLegacyFile(Folder $target, string $filename): void {
+		if ($target->nodeExists($filename)) {
+			return;
+		}
+		try {
+			$legacy = $this->folders->getNotesFolder();
+			if ($legacy->getPath() === $target->getPath() || !$legacy->nodeExists($filename)) {
+				return;
+			}
+			$node = $legacy->get($filename);
+			if (!$node instanceof File) {
+				return;
+			}
+			$target->newFile($filename, $node->getContent());
+			$node->delete();
+		} catch (\Throwable $e) {
+			// Leave the legacy file alone; the next load retries.
+		}
 	}
 
 	/**

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use OCA\YetAnotherShoppingList\Service\ExportService;
 use OCA\YetAnotherShoppingList\Service\FolderResolutionService;
 use OCA\YetAnotherShoppingList\Service\GroupService;
 use OCA\YetAnotherShoppingList\Service\ListService;
 use OCA\YetAnotherShoppingList\Service\ServiceException;
+use OCA\YetAnotherShoppingList\Service\SyncService;
 use OCA\YetAnotherShoppingList\Storage\JsonStorage;
 use PHPUnit\Framework\TestCase;
 use Tests\Stub\InMemoryConfig;
@@ -36,7 +38,9 @@ class GroupHistoryTest extends TestCase {
 		$folders = new FolderResolutionService($config, $l10n, $root, $session);
 		$this->storage = new JsonStorage($root, $folders);
 		$this->groups = new GroupService($this->storage);
-		$this->lists = new ListService($this->storage, $this->groups);
+		$export = new ExportService($folders, $l10n, $config);
+		$sync = new SyncService($this->storage, $folders, $export, $l10n);
+		$this->lists = new ListService($this->storage, $this->groups, $export, $sync);
 	}
 
 	public function testAddingGroupSnapshotsItemsWithProvenance(): void {
@@ -146,17 +150,4 @@ class GroupHistoryTest extends TestCase {
 		$this->assertSame([], $loadedList['groupHistory']);
 	}
 
-	public function testClearCheckedRemovesOnlyCheckedItems(): void {
-		$list = $this->lists->create('weekly');
-		$this->lists->addItem($list['id'], ['name' => 'Mehl']);
-		$this->lists->addItem($list['id'], ['name' => 'Brot']);
-
-		$items = $this->storage->loadList($list['id'])['items'];
-		$items[0]['checked'] = true;
-		$this->lists->updateItems($list['id'], $items);
-
-		$cleared = $this->lists->clearChecked($list['id']);
-		$this->assertCount(1, $cleared['items']);
-		$this->assertSame('Brot', $cleared['items'][0]['name']);
-	}
 }

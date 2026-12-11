@@ -39,7 +39,9 @@ def check(name, cond, detail=''):
 def request(method, path, data=None, headers=None, form=None):
     url = path if path.startswith('http') else BASE + path
     body, hdrs = None, dict(headers or {})
-    if data is not None:
+    if isinstance(data, bytes):
+        body = data
+    elif data is not None:
         body = json.dumps(data).encode()
         hdrs['Content-Type'] = 'application/json'
     if form is not None:
@@ -134,11 +136,6 @@ status, body = api('POST', f'{API}/lists/{list_id}/re-add', {'entryId': entry_id
 check('POST /lists/{id}/re-add', status == 200 and
       len(body.get('groupHistory', [])) == len(history) + 1, (status, body))
 
-# clear-checked: the ticked Seife must be gone, group items (unticked) remain
-status, body = api('POST', f'{API}/lists/{list_id}/clear-checked')
-remaining = [i['name'] for i in body.get('items', [])]
-check('POST /lists/{id}/clear-checked', status == 200 and 'Seife' not in remaining, (status, remaining))
-
 status, body = api('GET', API + '/lists')
 mine = next((l for l in body.get('lists', []) if l['id'] == list_id), None)
 if mine and len(mine['items']) >= 2:
@@ -152,13 +149,54 @@ if mine and mine['items']:
     status, body = api('DELETE', f'{API}/lists/{list_id}/items/{item_id}')
     check('DELETE /lists/{id}/items/{itemId}', status == 200, (status, body))
 
-# --- export / sync ---------------------------------------------------------
-status, body = api('POST', f'{API}/lists/{list_id}/export',
-                   {'groupHeadings': True, 'uncheckedOnly': False})
-check('POST /lists/{id}/export', status == 200 and body.get('filename'), (status, body))
+# --- notes file: automatic export + automatic round-trip sync --------------
+status, body = api('GET', API + '/settings')
+resolved = body.get('resolved', {}) if isinstance(body, dict) else {}
+export_folder = resolved.get('notesExportFolder') or ''
+suffix = resolved.get('notesSuffix') or '.md'
+check('GET /settings resolves the notes export folder',
+      status == 200 and export_folder != '' and body.get('notesCategory'), (status, resolved))
 
-status, body = api('POST', f'{API}/lists/{list_id}/sync')
-check('POST /lists/{id}/sync (round trip)', status == 200 and body.get('synced') is True, (status, body))
+# The resolved folder path is absolute inside the user's storage ('/admin/files/...');
+# WebDAV wants the path relative to the files root. Spaces get percent-encoded.
+rel_folder = export_folder
+idx = rel_folder.find('/files/')
+if idx != -1:
+    rel_folder = rel_folder[idx + len('/files'):]
+file_url = ('/remote.php/dav/files/admin'
+            + urllib.parse.quote(rel_folder, safe='/')
+            + '/' + urllib.parse.quote('Shopping - E2E Liste' + suffix))
+status, raw = request('GET', file_url, headers={'requesttoken': TOKEN})
+check('auto-export: markdown file exists in the Notes category folder',
+      status == 200 and raw.startswith(b'# Shopping'), (status, raw[:120]))
+
+# Round trip: tick item[0] in the file + append a new line, then GET /lists
+# must fold both changes back into the list automatically.
+status, body = api('GET', API + '/lists')
+mine = next((l for l in body.get('lists', []) if l['id'] == list_id), None)
+items = (mine or {}).get('items', [])
+folded = False
+if status == 200 and items and raw:
+    it = items[0]
+    text = (str(it.get('qty', '')) + ' ' + str(it.get('name', ''))).strip()
+    if it.get('note'):
+        text += ' (' + str(it['note']) + ')'
+    doc = raw.decode()
+    was_checked = ('- [x] ' + text) in doc
+    marker = '- [x] ' + text if was_checked else '- [ ] ' + text
+    flipped = '- [ ] ' + text if was_checked else '- [x] ' + text
+    doc = doc.replace(marker, flipped, 1)
+    doc += '\n## Sonstiges\n- [ ] E2E Neuling\n'
+    status, _ = request('PUT', file_url, data=doc.encode(),
+                        headers={'requesttoken': TOKEN})
+    status, body = api('GET', API + '/lists')
+    mine2 = next((l for l in body.get('lists', []) if l['id'] == list_id), None)
+    items2 = (mine2 or {}).get('items', [])
+    check_ok = any(i.get('name') == it.get('name') and bool(i.get('checked')) == (not was_checked)
+                   for i in items2)
+    check_new = any(i.get('name') == 'E2E Neuling' for i in items2)
+    folded = check_ok and check_new
+check('auto-sync: file edits fold back into the list on load', folded, (status, items[:1]))
 
 # --- cookbook --------------------------------------------------------------
 # Fixture: create /Rezepte (the localized default folder) with one schema.org
@@ -202,7 +240,7 @@ status, body = api('GET', API + '/settings')
 check('GET /settings', status == 200 and 'dataFolder' in body, (status, body))
 
 status, body = api('PUT', API + '/settings', {
-    'dataFolder': '', 'cookbookFolder': '', 'notesFolder': '',
+    'dataFolder': '', 'cookbookFolder': '', 'notesFolder': '', 'notesCategory': '',
     'exportGroupHeadings': True, 'exportUncheckedOnly': False,
 })
 check('PUT /settings', status == 200, (status, body))
@@ -212,6 +250,8 @@ status, _ = api('DELETE', f'{API}/groups/{group_id}')
 check('DELETE /groups/{id} (cleanup)', status == 200, status)
 status, _ = api('DELETE', f'{API}/lists/{list_id}')
 check('DELETE /lists/{id} (cleanup)', status == 200, status)
+status, _ = request('GET', file_url, headers={'requesttoken': TOKEN})
+check('deleting the list removes its markdown file', status == 404, status)
 
 print()
 if failures:

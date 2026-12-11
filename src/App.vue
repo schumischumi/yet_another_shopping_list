@@ -35,7 +35,6 @@
           :lists="lists"
           :groups="groups"
           :selected-id="selectedListId"
-          :settings="settings"
           @refresh="refresh"
           @error="error = $event"
         />
@@ -64,7 +63,7 @@ import ListSidebar from './components/ListSidebar.vue'
 import ListPane from './components/ListPane.vue'
 import GroupLibrary from './components/GroupLibrary.vue'
 import SettingsPane from './components/SettingsPane.vue'
-import { addGroupToList, getGroups, getLists, getSettings } from './api'
+import { addGroupToList, getGroups, getLists } from './api'
 
 export default {
   name: 'App',
@@ -73,7 +72,6 @@ export default {
     return {
       groups: [],
       lists: [],
-      settings: {},
       selectedListId: null,
       error: '',
       settingsOpen: false,
@@ -101,14 +99,12 @@ export default {
     },
     async refresh() {
       try {
-        const [groups, lists, settings] = await Promise.all([
+        const [groups, lists] = await Promise.all([
           getGroups(),
           getLists(),
-          getSettings(),
         ])
         this.groups = groups
         this.lists = lists
-        this.settings = settings
         if (!this.selectedListId && lists.length > 0) {
           this.selectedListId = lists[0].id
         }

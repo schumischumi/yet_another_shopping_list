@@ -87,12 +87,17 @@ class JsonStorage {
 	}
 
 	public function loadList(string $listId): ?array {
-		$file = $this->getFileOrNull($this->listsFolder(), self::slugify($listId) . '.json');
+		$file = $this->listFileOrNull($listId);
 		if ($file === null) {
 			return null;
 		}
 		$data = json_decode($file->getContent(), true);
 		return is_array($data) ? $data : null;
+	}
+
+	/** The list's JSON file node (or null) — used for mtime comparisons. */
+	public function listFileOrNull(string $listId): ?File {
+		return $this->getFileOrNull($this->listsFolder(), self::slugify($listId) . '.json');
 	}
 
 	public function saveList(array $list): void {
