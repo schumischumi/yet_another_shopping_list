@@ -44,7 +44,7 @@ Round-trip rules: the file is the source of truth for `checked` (last-write-wins
    php occ app:enable yet_another_shopping_list
    ```
 
-Requirements: Nextcloud 33–35, PHP 8.1+. Optional: the **Notes** and **Cookbook** apps for export/import.
+Requirements: Nextcloud 33–36, PHP 8.1+. Optional: the **Notes** and **Cookbook** apps for export/import.
 
 ## Development environment (Docker optional)
 

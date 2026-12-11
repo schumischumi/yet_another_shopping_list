@@ -25,7 +25,7 @@ Data is stored as plain JSON in a normal folder (default: `/Einkaufsliste`), so 
 	<repository>https://github.com/schumischumi/yet_another_shopping_list</repository>
 	<dependencies>
 		<php min-version="8.1" />
-		<nextcloud min-version="33" max-version="35" />
+		<nextcloud min-version="33" max-version="36" />
 	</dependencies>
 	<navigations>
 		<navigation>

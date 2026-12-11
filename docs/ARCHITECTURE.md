@@ -2,7 +2,7 @@
 
 **App:** Yet Another Shopping List (`yet_another_shopping_list`)
 **Type:** Nextcloud app — PHP backend + Vue 3 frontend, no external services.
-**Runtime targets:** Nextcloud 33–35, PHP ≥ 8.1.
+**Runtime targets:** Nextcloud 33–36, PHP ≥ 8.1.
 **Licence:** AGPL-3.0-or-later.
 
 This document explains how the app works internally: its layering, data model,
@@ -389,7 +389,7 @@ There is no manual export/sync button anywhere in the UI.
 | Dependency | Version | Notes |
 |---|---|---|
 | PHP | ≥ 8.1 | typed properties, enums-free attribute routes |
-| Nextcloud server | 33–35 | attribute route discovery (29+), `OCP\Files` APIs used |
+| Nextcloud server | 33–36 | attribute route discovery (29+), `OCP\Files` APIs used |
 | Notes app | optional | markdown export/sync target; graceful without it |
 | Cookbook app | optional | recipe import source; graceful without it |
 

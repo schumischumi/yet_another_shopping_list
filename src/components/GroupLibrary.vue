@@ -68,6 +68,8 @@
 </template>
 
 <script>
+// SPDX-FileCopyrightText: 2026 Sebastian Schumacher
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { t } from '@nextcloud/l10n'
 import Sortable from 'sortablejs'
 import GroupEditor from './GroupEditor.vue'

@@ -23,12 +23,17 @@ what still needs to happen before (and for) the App Store submission.
 - [x] `info.xml` licence updated to SPDX `AGPL-3.0-or-later` (was the deprecated `agpl`).
 - [x] App ID `yet_another_shopping_list` is valid (lowercase + underscores, ≤ 32 chars).
 - [x] `category` = `tools` (valid store category).
-- [x] Dependencies declared (PHP ≥ 8.1; Nextcloud 33–35).
+- [x] Dependencies declared (PHP ≥ 8.1; Nextcloud 33–36).
 - [x] `make appstore` wraps everything in a top-level `yet_another_shopping_list/`
       folder (store requirement), dev artifacts excluded.
 - [x] Archive includes the built assets (`js/main.js`, `css/main.css`, `l10n/de.js`).
 - [x] `info.xml` `<description>` updated for the automatic Notes category-folder
       sync (no more manual-export wording).
+- [x] `max-version` bumped to 36 — NC 35.0.4 is the latest stable (2026-12-10);
+      rules require latest + 1. Declared range: 33–36.
+- [x] Copyright confirmed: Sebastian Schumacher, 2026.
+- [x] SPDX/copyright headers added to all PHP/JS source files
+      (`lib/`, `appinfo/`, `templates/`, `src/`).
 
 ## To do — naming & metadata (repo)
 
@@ -37,11 +42,6 @@ what still needs to happen before (and for) the App Store submission.
       Constraint from the store rules: the name **must not contain "Nextcloud"**.
       Current name "Yet Another Shopping List" is a placeholder — pick something
       clearer/branded (and check it isn't taken on the store).
-- [ ] `max-version` — the rules require compatibility with the **latest Nextcloud release + 1**.
-      NC 35 is the latest stable, 36 upcoming. Verify/bump `max-version` at release time.
-- [ ] Confirm the copyright holder name + year to use in license/source headers
-      (implied: Sebastian Schumacher, 2026).
-- [ ] (optional, Nextcloud convention) add SPDX/copyright headers to the PHP/JS source files.
 
 ## To do — code signing & submission (you; needs your key + GitHub identity)
 

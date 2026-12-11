@@ -1,4 +1,6 @@
 <?php
+// SPDX-FileCopyrightText: 2026 Sebastian Schumacher
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** @var array $_ */
 // Frontend translations: loads l10n/{lang}.js (OC.L10N.register) for the
